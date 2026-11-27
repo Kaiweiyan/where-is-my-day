@@ -39,6 +39,12 @@
 | 圖示 | `lucide-react` 線條圖示；心情用自製 SVG |
 | 照片處理 | 前端 Canvas 壓縮 |
 | 匯出格式 | `.zip`（JSZip） |
+| 路由 | React Router，用 hash 路由（`#/...`），靜態託管不需要額外設定 |
+| UUID | 用 `crypto.getRandomValues` 自己產生 v4 UUID（`crypto.randomUUID` 只在 HTTPS / localhost 可用，手機走區網 http 測試時會沒有） |
+| 套件管理 | npm（Node 22） |
+| Lint / Format | ESLint + Prettier |
+| 測試 | Vitest + Testing Library（jsdom）+ `fake-indexeddb` |
+| 手機測試 | `npm run dev -- --host`，手機連同一個區網開 `http://<電腦 IP>:5173` |
 
 ### 資料模型
 
@@ -71,11 +77,25 @@
 
 **版面**：手機為底部導覽列（Journal / Calendar / Settings）；PC 寬螢幕改為左側欄 + 內容區。
 
+**路由**
+
+| 路徑 | 畫面 |
+|---|---|
+| `#/` | 時間軸 |
+| `#/new` | 新增（可帶 `?date=YYYY-MM-DD` 預設日期） |
+| `#/entry/:id` | 檢視頁 |
+| `#/entry/:id/edit` | 編輯頁 |
+
+找不到的日記（例如已刪除）顯示 `This entry doesn't exist` 和回時間軸的按鈕。
+
 **時間軸（Journal）**
 
-- 日記卡片由新到舊排列。每張卡片顯示：日期、心情圖示、標題（沒有標題就不顯示這一行）、內文前 2 行、照片縮圖。
+- 頂部標題 `Where Is My Day?`。
+- 日記依月份分組，組標題如 `November 2026`。依 `date` 由新到舊；同一天的依 `createdAt` 由新到舊。
+- 每張卡片顯示：日號（大字，強調色）+ 星期（如 `27 Fri`）、心情圖示、標題（沒有標題就不顯示這一行）、內文前 2 行（超過截斷）、照片縮圖。
 - 右下角 FAB（+）新增今天的日記。
 - 點卡片進入檢視頁。
+- 沒有任何日記時顯示空狀態：`Start your first entry`、`Tap + to write about today.`
 
 **編輯頁**
 
@@ -83,7 +103,10 @@
 - 標題和內文都是選填。但一篇日記至少要有標題、內文、心情、照片其中一項；全部空白就按儲存時，在標題框下方提示 `Write something first`，不儲存。
 - 在標題按 Enter 跳到內文，不換行。
 - 照片：從相簿選或直接拍照（`<input type="file" accept="image/*" capture>`），每篇最多 4 張；滿 4 張時隱藏「加照片」按鈕。
-- 自動儲存草稿，避免寫到一半關掉不見。
+- 頂部列：左側關閉（X）、標題 `New entry` / `Edit entry`、右側 `Save`。
+- 自動儲存草稿：輸入時把目前內容存到 `localStorage`（新增用 `draft:new`，編輯用 `draft:<id>`）。重新打開同一個新增 / 編輯頁時自動帶回草稿。儲存或放棄後清掉草稿。
+- 按關閉時，若有未儲存的變更，跳出確認 `Discard changes?`（`Discard` / `Keep editing`）。
+- 儲存後：新增的回到時間軸；編輯的回到該篇檢視頁。
 
 **月曆（Calendar）**
 
@@ -93,8 +116,9 @@
 
 **檢視頁**
 
-- 顯示完整內容；照片可點開全螢幕瀏覽。
-- 編輯、刪除。
+- 頂部列：左側返回、右側編輯與刪除圖示按鈕。
+- 完整日期（如 `Friday, November 27, 2026`）、心情、標題、內文（保留換行）。照片可點開全螢幕瀏覽。
+- 刪除：跳出確認 `Delete this entry?`（`Delete` / `Cancel`），確認後連同照片一起刪除，回到時間軸。
 
 **設定（Settings）**
 
@@ -150,6 +174,9 @@
 範圍：A1–A4、B1–B3、C1–C2、D1、E1（編號見 `plan.md`）。
 
 1. 專案骨架、資料層、新增 / 編輯 / 刪除日記、時間軸（A1、A2、B1）— 能寫、能看、重新整理後資料還在
+   - 這一步還沒有底部導覽列（第 2 步加月曆時一起加），版面為置中單欄、最大寬度 640px。
+   - 先套用 A Milk Tea 的 CSS 變數當基本樣式，主題切換在第 6 步做。
+   - 編輯頁先只有日期、標題、內文；心情在第 2 步、照片在第 3 步加入。
 2. 心情選擇、月曆頁（A3、B2）— 月曆正確顯示每天的心情
 3. 照片：選圖 / 拍照、壓縮、縮圖、全螢幕瀏覽（A4、B3）
 4. 匯出 / 匯入（C1、C2）— PC 匯出 → 手機匯入，資料完整

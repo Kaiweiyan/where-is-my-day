@@ -4,11 +4,8 @@
 
 ## Phase 0 — 專案初始化
 
-- [ ] 用 Vite 建立 React + TypeScript 專案骨架、`.gitignore`
-- [ ] 確認 Node 版本（目前 WSL 為 v22）與套件管理工具（預設 npm）
-- [ ] 基本的 lint / format 設定（ESLint + Prettier）
-- [ ] 測試工具（預設 Vitest，資料層用 `fake-indexeddb` 測）
-- [ ] 在手機上測試的方式：`vite --host` 走區網，或部署預覽版
+工具與手機測試方式已定案，寫在 [spec.md](spec.md) 的「技術選型」。
+
 - [ ] 決定部署位置：GitHub Pages 或 Cloudflare Pages（Android 安裝 PWA 需要 HTTPS）
 - [ ] App icon
 
