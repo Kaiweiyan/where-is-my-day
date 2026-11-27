@@ -12,9 +12,17 @@
 
 ## [Unreleased]
 
-專案規劃階段：建立文件與規則，完成第一批功能設計，還沒有程式碼。
+建立文件與規則、完成第一批功能設計，並實作第一步（寫日記、時間軸、檢視頁）。
 
 ### Added
+
+- 建立 Vite + React + TypeScript 專案，設定 ESLint、Prettier、Vitest
+- 資料層（Dexie / IndexedDB）：新增、編輯、刪除日記，刪除時連同照片；依日期與建立時間排序、依月份分組
+- 時間軸：依月份分組的日記卡片、空狀態、新增按鈕
+- 編輯頁：日期、標題、內文；全部空白時提示 `Write something first`；標題按 Enter 跳到內文（輸入法選字時不跳）；草稿自動存在 `localStorage`；有變更時關閉要確認
+- 檢視頁：完整日期、標題、內文；刪除前確認
+- 啟動時申請持久化儲存（`navigator.storage.persist()`）
+- 資料層與畫面的自動化測試（25 項）
 
 - 建立專案文件：`spec.md`、`plan.md`、`CHANGELOG.md`、`git-style.md`
 - 新增 `CLAUDE.md`，要求每次實作前先讀 `spec.md` 與 `git-style.md`
