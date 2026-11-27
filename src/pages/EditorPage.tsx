@@ -1,0 +1,207 @@
+import { X } from 'lucide-react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useParams, useSearchParams } from 'react-router';
+import { ConfirmDialog } from '../components/ConfirmDialog';
+import type { Entry } from '../data/db';
+import {
+  createEntry,
+  EmptyEntryError,
+  getEntry,
+  isEmptyInput,
+  TITLE_MAX,
+  updateEntry,
+} from '../data/entries';
+import { isISODate, todayISO } from '../lib/dates';
+import { clearDraft, type Draft, draftKey, loadDraft, saveDraft } from '../lib/drafts';
+import { useLeave } from '../lib/useLeave';
+import { t } from '../strings';
+import { NotFound } from './NotFound';
+
+type Loaded = { baseline: Draft; initial: Draft; existing?: Entry };
+
+/** Loads the entry (when editing) and any saved draft, then renders the form. */
+export function EditorPage() {
+  const { id } = useParams();
+  const key = draftKey(id);
+  return <EditorLoader key={key} id={id} storageKey={key} />;
+}
+
+function EditorLoader({ id, storageKey }: { id?: string; storageKey: string }) {
+  const [params] = useSearchParams();
+  const dateParam = params.get('date');
+  const [loaded, setLoaded] = useState<Loaded | 'missing' | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      let result: Loaded | 'missing';
+      if (id) {
+        const existing = await getEntry(id);
+        if (!existing) {
+          result = 'missing';
+        } else {
+          const baseline = {
+            date: existing.date,
+            title: existing.title,
+            content: existing.content,
+          };
+          result = { baseline, initial: loadDraft(storageKey) ?? baseline, existing };
+        }
+      } else {
+        const baseline = {
+          date: isISODate(dateParam) ? dateParam : todayISO(),
+          title: '',
+          content: '',
+        };
+        result = { baseline, initial: loadDraft(storageKey) ?? baseline };
+      }
+      if (!cancelled) setLoaded(result);
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [id, storageKey, dateParam]);
+
+  if (loaded === null) return null;
+  if (loaded === 'missing') return <NotFound />;
+  return <EditorForm storageKey={storageKey} {...loaded} />;
+}
+
+const sameDraft = (a: Draft, b: Draft) =>
+  a.date === b.date && a.title === b.title && a.content === b.content;
+
+function EditorForm({ storageKey, baseline, initial, existing }: Loaded & { storageKey: string }) {
+  const leave = useLeave();
+  const [form, setForm] = useState<Draft>(initial);
+  const [error, setError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [confirmingDiscard, setConfirmingDiscard] = useState(false);
+  const contentRef = useRef<HTMLTextAreaElement>(null);
+  const dirty = !sameDraft(form, baseline);
+  const backTo = existing ? `/entry/${existing.id}` : '/';
+
+  useEffect(() => {
+    if (saving) return;
+    if (dirty) saveDraft(storageKey, form);
+    else clearDraft(storageKey);
+  }, [form, dirty, saving, storageKey]);
+
+  // Grow the textarea with its content.
+  useLayoutEffect(() => {
+    const el = contentRef.current;
+    if (!el) return;
+    el.style.height = 'auto';
+    el.style.height = `${el.scrollHeight}px`;
+  }, [form.content]);
+
+  const update = (patch: Partial<Draft>) => {
+    setForm((f) => ({ ...f, ...patch }));
+    setError(null);
+  };
+
+  const onSave = async () => {
+    if (saving) return;
+    const input = { ...form, mood: existing?.mood, photoIds: existing?.photoIds };
+    if (isEmptyInput(input)) {
+      setError(t.writeSomethingFirst);
+      return;
+    }
+    setSaving(true);
+    try {
+      if (existing) await updateEntry(existing.id, input);
+      else await createEntry(input);
+    } catch (e) {
+      setSaving(false);
+      if (e instanceof EmptyEntryError) setError(t.writeSomethingFirst);
+      else throw e;
+      return;
+    }
+    clearDraft(storageKey);
+    leave(backTo);
+  };
+
+  const discard = () => {
+    setSaving(true); // stops the draft effect from re-saving
+    clearDraft(storageKey);
+    leave(backTo);
+  };
+
+  const keepEditing = useCallback(() => setConfirmingDiscard(false), []);
+
+  return (
+    <>
+      <header className="top-bar">
+        <button
+          type="button"
+          className="icon-btn"
+          aria-label={t.close}
+          onClick={() => (dirty ? setConfirmingDiscard(true) : leave(backTo))}
+        >
+          <X size={22} aria-hidden="true" />
+        </button>
+        <h1 className="top-bar-title">{existing ? t.editEntry : t.newEntry}</h1>
+        <button type="button" className="btn btn-primary" onClick={onSave} disabled={saving}>
+          {t.save}
+        </button>
+      </header>
+
+      <form
+        className="card editor"
+        onSubmit={(e) => {
+          e.preventDefault();
+          onSave();
+        }}
+      >
+        <input
+          type="date"
+          className="editor-date"
+          aria-label={t.date}
+          value={form.date}
+          required
+          onChange={(e) => {
+            if (isISODate(e.target.value)) update({ date: e.target.value });
+          }}
+        />
+        <input
+          type="text"
+          className="editor-title"
+          placeholder={t.titlePlaceholder}
+          aria-label={t.titlePlaceholder}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={error ? 'editor-error' : undefined}
+          maxLength={TITLE_MAX}
+          value={form.title}
+          onChange={(e) => update({ title: e.target.value })}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' && !e.nativeEvent.isComposing) {
+              e.preventDefault();
+              contentRef.current?.focus();
+            }
+          }}
+        />
+        {error && (
+          <p id="editor-error" className="field-error" role="alert">
+            {error}
+          </p>
+        )}
+        <textarea
+          ref={contentRef}
+          className="editor-content"
+          placeholder={t.contentPlaceholder}
+          aria-label={t.contentPlaceholder}
+          value={form.content}
+          onChange={(e) => update({ content: e.target.value })}
+        />
+      </form>
+
+      <ConfirmDialog
+        open={confirmingDiscard}
+        title={t.discardChanges}
+        confirmLabel={t.discard}
+        cancelLabel={t.keepEditing}
+        onConfirm={discard}
+        onCancel={keepEditing}
+      />
+    </>
+  );
+}
