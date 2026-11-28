@@ -1,6 +1,6 @@
 import { X } from 'lucide-react';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { useParams, useSearchParams } from 'react-router';
+import { useLocation, useParams, useSearchParams } from 'react-router';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { MoodPicker } from '../components/MoodPicker';
 import { PhotoField } from '../components/PhotoField';
@@ -26,8 +26,10 @@ type Loaded = { baseline: Draft; initial: Draft; existing?: Entry; savedPhotos: 
 /** Loads the entry (when editing) and any saved draft, then renders the form. */
 export function EditorPage() {
   const { id } = useParams();
+  const location = useLocation();
   const key = draftKey(id);
-  return <EditorLoader key={key} id={id} storageKey={key} />;
+  // A fresh form per visit: two quick visits to /new must not share one form's saving state.
+  return <EditorLoader key={`${key}@${location.key}`} id={id} storageKey={key} />;
 }
 
 function EditorLoader({ id, storageKey }: { id?: string; storageKey: string }) {
