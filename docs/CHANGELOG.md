@@ -32,6 +32,7 @@
 - PWA：manifest、暫定 icon、Service Worker 離線快取（含 Google Fonts）
 - 自動化測試 53 項（資料層、匯出匯入、各畫面）
 - 本機手機版預覽頁 `phone.html`（開發用，手機外框 + 三種尺寸）
+- 部署到 GitHub Pages：`https://kaiweiyan.github.io/where-is-my-day/`，push 到 `main` 時自動跑 lint、測試、build 後發布
 
 - 建立專案文件：`spec.md`、`plan.md`、`CHANGELOG.md`、`git-style.md`
 - 新增 `CLAUDE.md`，要求每次實作前先讀 `spec.md` 與 `git-style.md`
@@ -54,4 +55,5 @@
 ### Fixed
 
 - 存檔後馬上再開新增頁時，表單沿用上一次的「儲存中」狀態而無法儲存
+- 月曆測試在速度快的機器（GitHub Actions）上因多篇日記建立時間相同而失敗
 
