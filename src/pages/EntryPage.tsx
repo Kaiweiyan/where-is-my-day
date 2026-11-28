@@ -2,10 +2,12 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { ArrowLeft, Pencil, Trash2 } from 'lucide-react';
 import { useCallback, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
+import { BlobImage } from '../components/BlobImage';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { MoodFace } from '../components/MoodFace';
+import { PhotoViewer } from '../components/PhotoViewer';
 import { MOOD_BY_KEY } from '../data/moods';
-import { deleteEntry, getEntry } from '../data/entries';
+import { deleteEntry, getEntry, getPhotos } from '../data/entries';
 import { formatFullDate } from '../lib/dates';
 import { clearDraft, draftKey } from '../lib/drafts';
 import { useLeave } from '../lib/useLeave';
@@ -21,6 +23,12 @@ export function EntryPage() {
   // undefined = loading, null = not found
   const entry = useLiveQuery(() => getEntry(id).then((e) => e ?? null), [id]);
   const closeConfirm = useCallback(() => setConfirming(false), []);
+  const [viewing, setViewing] = useState<number | null>(null);
+  const closeViewer = useCallback(() => setViewing(null), []);
+  const photos = useLiveQuery(async () => {
+    const e = await getEntry(id);
+    return e ? getPhotos(e) : [];
+  }, [id]);
 
   if (entry === undefined || deleting) return null;
   if (entry === null) return <NotFound />;
@@ -63,7 +71,30 @@ export function EntryPage() {
         )}
         {entry.title && <h1 className="entry-title">{entry.title}</h1>}
         {entry.content && <p className="entry-content">{entry.content}</p>}
+        {photos && photos.length > 0 && (
+          <div className="entry-photos">
+            {photos.map((p, i) => (
+              <button
+                key={p.id}
+                type="button"
+                className="entry-photo"
+                onClick={() => setViewing(i)}
+              >
+                <BlobImage blob={p.blob} alt={t.photoAlt(i + 1)} />
+              </button>
+            ))}
+          </div>
+        )}
       </article>
+
+      {photos && viewing !== null && (
+        <PhotoViewer
+          photos={photos}
+          index={viewing}
+          onIndexChange={setViewing}
+          onClose={closeViewer}
+        />
+      )}
 
       <ConfirmDialog
         open={confirming}

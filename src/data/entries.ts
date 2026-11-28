@@ -1,6 +1,6 @@
 import Dexie from 'dexie';
 import { uuid } from '../lib/uuid';
-import { db, type Entry, type Mood } from './db';
+import { db, type Entry, type Mood, type Photo } from './db';
 
 export const TITLE_MAX = 80;
 export const PHOTOS_MAX = 4;
@@ -41,18 +41,70 @@ export function isEmptyInput(input: EntryInput): boolean {
   );
 }
 
-export async function createEntry(input: EntryInput): Promise<string> {
-  if (isEmptyInput(input)) throw new EmptyEntryError();
+/** A photo as the editor holds it, before it is tied to an entry. */
+export type PhotoData = Omit<Photo, 'entryId'>;
+
+/**
+ * Writes `photos` as the entry's full photo list (first PHOTOS_MAX kept): adds new ones,
+ * deletes ones that were dropped, and returns the resulting photoIds. Call inside a transaction.
+ */
+async function syncPhotos(entryId: string, photos: PhotoData[]): Promise<string[]> {
+  const kept = photos.slice(0, PHOTOS_MAX);
+  const keptIds = new Set(kept.map((p) => p.id));
+  const existing = await db.photos.where('entryId').equals(entryId).primaryKeys();
+  const existingIds = new Set(existing);
+  await db.photos.bulkDelete(existing.filter((id) => !keptIds.has(id)));
+  await db.photos.bulkAdd(
+    kept.filter((p) => !existingIds.has(p.id)).map((p) => ({ ...p, entryId })),
+  );
+  return kept.map((p) => p.id);
+}
+
+/**
+ * Creates an entry. With `photos`, they are stored with it and define its photoIds;
+ * without, `input.photoIds` is used as is.
+ */
+export async function createEntry(input: EntryInput, photos?: PhotoData[]): Promise<string> {
+  const withPhotos = photos ? { ...input, photoIds: photos.map((p) => p.id) } : input;
+  if (isEmptyInput(withPhotos)) throw new EmptyEntryError();
   const now = Date.now();
-  const entry: Entry = { id: uuid(), ...normalizeInput(input), createdAt: now, updatedAt: now };
-  await db.entries.add(entry);
+  const entry: Entry = {
+    id: uuid(),
+    ...normalizeInput(withPhotos),
+    createdAt: now,
+    updatedAt: now,
+  };
+  await db.transaction('rw', db.entries, db.photos, async () => {
+    if (photos) entry.photoIds = await syncPhotos(entry.id, photos);
+    await db.entries.add(entry);
+  });
   return entry.id;
 }
 
-export async function updateEntry(id: string, input: EntryInput): Promise<void> {
-  if (isEmptyInput(input)) throw new EmptyEntryError();
-  const changed = await db.entries.update(id, { ...normalizeInput(input), updatedAt: Date.now() });
-  if (!changed) throw new Error(`Entry ${id} not found`);
+/**
+ * Updates an entry. With `photos`, they replace its photo list (dropped photos are deleted);
+ * without, its photos are left alone.
+ */
+export async function updateEntry(
+  id: string,
+  input: EntryInput,
+  photos?: PhotoData[],
+): Promise<void> {
+  await db.transaction('rw', db.entries, db.photos, async () => {
+    const current = await db.entries.get(id);
+    if (!current) throw new Error(`Entry ${id} not found`);
+    const photoIds = photos ? photos.map((p) => p.id) : current.photoIds;
+    if (isEmptyInput({ ...input, photoIds })) throw new EmptyEntryError();
+    const changes = { ...normalizeInput({ ...input, photoIds }), updatedAt: Date.now() };
+    if (photos) changes.photoIds = await syncPhotos(id, photos);
+    await db.entries.update(id, changes);
+  });
+}
+
+/** The entry's photos in display order (missing ones skipped). */
+export async function getPhotos(entry: Pick<Entry, 'photoIds'>): Promise<Photo[]> {
+  const photos = await db.photos.bulkGet(entry.photoIds);
+  return photos.filter((p): p is Photo => !!p);
 }
 
 /** Deletes the entry together with its photos. */

@@ -3,12 +3,15 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import { useParams, useSearchParams } from 'react-router';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { MoodPicker } from '../components/MoodPicker';
+import { PhotoField } from '../components/PhotoField';
 import type { Entry } from '../data/db';
 import {
   createEntry,
   EmptyEntryError,
   getEntry,
+  getPhotos,
   isEmptyInput,
+  type PhotoData,
   TITLE_MAX,
   updateEntry,
 } from '../data/entries';
@@ -18,7 +21,7 @@ import { useLeave } from '../lib/useLeave';
 import { t } from '../strings';
 import { NotFound } from './NotFound';
 
-type Loaded = { baseline: Draft; initial: Draft; existing?: Entry };
+type Loaded = { baseline: Draft; initial: Draft; existing?: Entry; savedPhotos: PhotoData[] };
 
 /** Loads the entry (when editing) and any saved draft, then renders the form. */
 export function EditorPage() {
@@ -47,7 +50,8 @@ function EditorLoader({ id, storageKey }: { id?: string; storageKey: string }) {
             content: existing.content,
             mood: existing.mood,
           };
-          result = { baseline, initial: loadDraft(storageKey) ?? baseline, existing };
+          const savedPhotos = (await getPhotos(existing)).map(({ entryId, ...p }) => p);
+          result = { baseline, initial: loadDraft(storageKey) ?? baseline, existing, savedPhotos };
         }
       } else {
         const baseline = {
@@ -55,7 +59,7 @@ function EditorLoader({ id, storageKey }: { id?: string; storageKey: string }) {
           title: '',
           content: '',
         };
-        result = { baseline, initial: loadDraft(storageKey) ?? baseline };
+        result = { baseline, initial: loadDraft(storageKey) ?? baseline, savedPhotos: [] };
       }
       if (!cancelled) setLoaded(result);
     })();
@@ -72,21 +76,32 @@ function EditorLoader({ id, storageKey }: { id?: string; storageKey: string }) {
 const sameDraft = (a: Draft, b: Draft) =>
   a.date === b.date && a.title === b.title && a.content === b.content && a.mood === b.mood;
 
-function EditorForm({ storageKey, baseline, initial, existing }: Loaded & { storageKey: string }) {
+const sameIds = (a: PhotoData[], b: PhotoData[]) =>
+  a.length === b.length && a.every((p, i) => p.id === b[i].id);
+
+function EditorForm({
+  storageKey,
+  baseline,
+  initial,
+  existing,
+  savedPhotos,
+}: Loaded & { storageKey: string }) {
   const leave = useLeave();
   const [form, setForm] = useState<Draft>(initial);
+  const [photos, setPhotos] = useState<PhotoData[]>(savedPhotos);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [confirmingDiscard, setConfirmingDiscard] = useState(false);
   const contentRef = useRef<HTMLTextAreaElement>(null);
-  const dirty = !sameDraft(form, baseline);
+  const draftDirty = !sameDraft(form, baseline);
+  const dirty = draftDirty || !sameIds(photos, savedPhotos);
   const backTo = existing ? `/entry/${existing.id}` : '/';
 
   useEffect(() => {
     if (saving) return;
-    if (dirty) saveDraft(storageKey, form);
+    if (draftDirty) saveDraft(storageKey, form);
     else clearDraft(storageKey);
-  }, [form, dirty, saving, storageKey]);
+  }, [form, draftDirty, saving, storageKey]);
 
   // Grow the textarea with its content.
   useLayoutEffect(() => {
@@ -103,15 +118,15 @@ function EditorForm({ storageKey, baseline, initial, existing }: Loaded & { stor
 
   const onSave = async () => {
     if (saving) return;
-    const input = { ...form, photoIds: existing?.photoIds };
+    const input = { ...form, photoIds: photos.map((p) => p.id) };
     if (isEmptyInput(input)) {
       setError(t.writeSomethingFirst);
       return;
     }
     setSaving(true);
     try {
-      if (existing) await updateEntry(existing.id, input);
-      else await createEntry(input);
+      if (existing) await updateEntry(existing.id, input, photos);
+      else await createEntry(input, photos);
     } catch (e) {
       setSaving(false);
       if (e instanceof EmptyEntryError) setError(t.writeSomethingFirst);
@@ -194,6 +209,13 @@ function EditorForm({ storageKey, baseline, initial, existing }: Loaded & { stor
           aria-label={t.contentPlaceholder}
           value={form.content}
           onChange={(e) => update({ content: e.target.value })}
+        />
+        <PhotoField
+          photos={photos}
+          onChange={(fn) => {
+            setPhotos(fn);
+            setError(null);
+          }}
         />
       </form>
 

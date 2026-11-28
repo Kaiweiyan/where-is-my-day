@@ -16,5 +16,8 @@ export default defineConfig(
       reactRefresh.configs.vite(),
     ],
     languageOptions: { globals: globals.browser },
+    rules: {
+      '@typescript-eslint/no-unused-vars': ['error', { ignoreRestSiblings: true }],
+    },
   },
 );
