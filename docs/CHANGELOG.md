@@ -46,3 +46,5 @@
 - 日記文字分成標題與內文，兩者都選填，但一篇至少要有一項內容
 - 原本根目錄的 `plan.md` 拆成 `docs/spec.md`（已定案）與 `docs/plan.md`（未定案）
 - 建立 git repo，連結 GitHub remote
+- `rad` 心情的嘴巴拿掉牙齒 / 舌頭線條，只留整塊張嘴
+- 中文字體從霞鶩文楷 TC、Noto Serif TC 統一改為思源黑體（Noto Sans TC）

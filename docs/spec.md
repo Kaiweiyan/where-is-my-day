@@ -177,16 +177,16 @@
 
 | 主題 | 底色 | 卡片 | 文字 | 次要文字 | 強調色 | 英文字體 | 中文備援 | 特色 |
 |---|---|---|---|---|---|---|---|---|
-| A Milk Tea | `#F3EADF` | `#FBF6EF` | `#5B4636` | `#8C7461` | `#B08968` | Nunito（標題 Caveat） | 霞鶩文楷 TC | 點點方格紙底、圓角卡片、手寫感 |
-| B Kraft | `#E2CFAF` | `#F6EDDF` | `#4A3B2C` | `#7A6650` | `#9C5B34` | Lora | Noto Serif TC | 卡片上方貼半透明紙膠帶（赤陶 / 橄欖綠交替、微旋轉） |
-| C Linen | `#F7F3EC` | `#F7F3EC` | `#3E3A35` | `#8A8178` | `#A68A64` | EB Garamond | Noto Serif TC | 無卡片框、細分隔線、內文橫線筆記紙、直角 |
-| D Dark Roast | `#3B2F2A` | `#4A3C35` | `#EADBC8` | `#BBA690` | `#D2A979` | Nunito（標題 Caveat） | 霞鶩文楷 TC | 深色主題 |
+| A Milk Tea | `#F3EADF` | `#FBF6EF` | `#5B4636` | `#8C7461` | `#B08968` | Nunito（標題 Caveat） | 思源黑體 | 點點方格紙底、圓角卡片、手寫感 |
+| B Kraft | `#E2CFAF` | `#F6EDDF` | `#4A3B2C` | `#7A6650` | `#9C5B34` | Lora | 思源黑體 | 卡片上方貼半透明紙膠帶（赤陶 / 橄欖綠交替、微旋轉） |
+| C Linen | `#F7F3EC` | `#F7F3EC` | `#3E3A35` | `#8A8178` | `#A68A64` | EB Garamond | 思源黑體 | 無卡片框、細分隔線、內文橫線筆記紙、直角 |
+| D Dark Roast | `#3B2F2A` | `#4A3C35` | `#EADBC8` | `#BBA690` | `#D2A979` | Nunito（標題 Caveat） | 思源黑體 | 深色主題 |
 
 - 預設主題：A Milk Tea。
 - 設定存在 `localStorage`：`theme`（`a` / `b` / `c` / `d` / `system`）、`systemLightTheme`（`a` / `b` / `c`）。`index.html` 裡用一小段 inline script 在畫面出現前就套用主題，避免閃一下別的顏色。
 - System（跟隨系統）：系統淺色時用使用者指定的淺色主題（預設 A），深色時用 D。
 - 每套主題是一組 CSS 變數（`--bg`、`--card`、`--ink`、`--sub`、`--acc`、`--font` 等），掛在 `<html data-theme="a|b|c|d">`。元件只讀變數，不寫死顏色。紙膠帶、方格紙、橫線等裝飾由各主題自己的 CSS class 控制。
-- 字體從 Google Fonts 載入，由 Service Worker 快取以便離線使用。中文字體接在英文字體後面當備援。
+- 字體從 Google Fonts 載入，由 Service Worker 快取以便離線使用。中文字體一律用思源黑體（Google Fonts 的 `Noto Sans TC`），接在英文字體後面當備援。
 - 切換主題時同步更新 `<meta name="theme-color">`（用該主題的底色）。
 - B Kraft 的紙膠帶：每張卡片上緣中間一條半透明膠帶，奇數張赤陶色、偶數張橄欖綠，微微旋轉。
 - C Linen：卡片沒有外框與底色，改用細分隔線；檢視頁與編輯頁的內文有橫線筆記紙背景；按鈕與卡片直角。
@@ -197,7 +197,7 @@
 
 | Mood | 標籤 | 顏色 | 表情 |
 |---|---|---|---|
-| `rad` | rad | 鼠尾草綠 `#6E9E8A` | 瞇眼笑、張嘴大笑 |
+| `rad` | rad | 鼠尾草綠 `#6E9E8A` | 瞇眼笑、張嘴大笑（嘴巴整塊填滿，不畫牙齒或舌頭） |
 | `good` | good | 橄欖綠 `#9AAE5B` | 圓點眼、微笑 |
 | `meh` | meh | 霧藍 `#7C9CB4` | 圓點眼、一字嘴 |
 | `bad` | bad | 赭橙 `#D08C4A` | 圓點眼、八字眉、嘴角下垂 |
