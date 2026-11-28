@@ -7,7 +7,7 @@
 工具與手機測試方式已定案，寫在 [spec.md](spec.md) 的「技術選型」。
 
 - [ ] 決定部署位置：GitHub Pages 或 Cloudflare Pages（Android 安裝 PWA 需要 HTTPS）
-- [ ] App icon
+- [ ] App icon：目前暫定為奶茶色底 + `good` 圓臉（設計在 [spec.md](spec.md) 的「PWA」），可再換
 
 ## 功能清單
 

@@ -75,7 +75,12 @@
 
 ### 畫面
 
-**版面**：手機為底部導覽列（Journal / Calendar / Settings）；PC 寬螢幕改為左側欄 + 內容區。
+**版面**
+
+- 內容欄置中，最大寬度 640px。
+- 導覽：Journal / Calendar / Settings 三項，只出現在這三個頁面（編輯頁、檢視頁不顯示）。
+  - 寬度 < 900px：固定在底部的導覽列（圖示 + 文字）。
+  - 寬度 ≥ 900px：左側欄，上方是 app 名稱，下面是三個導覽項目。
 
 **路由**
 
@@ -85,6 +90,8 @@
 | `#/new` | 新增（可帶 `?date=YYYY-MM-DD` 預設日期） |
 | `#/entry/:id` | 檢視頁 |
 | `#/entry/:id/edit` | 編輯頁 |
+| `#/calendar` | 月曆（可帶 `?month=YYYY-MM&day=YYYY-MM-DD`，記住看的月份和選的日子，返回時不會跑掉） |
+| `#/settings` | 設定 |
 
 找不到的日記（例如已刪除）顯示 `This entry doesn't exist` 和回時間軸的按鈕。
 
@@ -93,6 +100,7 @@
 - 頂部標題 `Where Is My Day?`。
 - 日記依月份分組，組標題如 `November 2026`。依 `date` 由新到舊；同一天的依 `createdAt` 由新到舊。
 - 每張卡片顯示：日號（大字，強調色）+ 星期（如 `27 Fri`）、心情圖示、標題（沒有標題就不顯示這一行）、內文前 2 行（超過截斷）、照片縮圖。
+- 心情圖示 24px，放在日期列右側；照片縮圖最多 4 張，每張 56px 正方形裁切。
 - 右下角 FAB（+）新增今天的日記。
 - 點卡片進入檢視頁。
 - 沒有任何日記時顯示空狀態：`Start your first entry`、`Tap + to write about today.`
@@ -102,7 +110,12 @@
 - 由上到下：日期（預設今天，可改）→ 心情選擇列 → 標題（單行）→ 內文（多行，隨內容自動長高）→ 照片。
 - 標題和內文都是選填。但一篇日記至少要有標題、內文、心情、照片其中一項；全部空白就按儲存時，在標題框下方提示 `Write something first`，不儲存。
 - 在標題按 Enter 跳到內文，不換行。
-- 照片：從相簿選或直接拍照（`<input type="file" accept="image/*" capture>`），每篇最多 4 張；滿 4 張時隱藏「加照片」按鈕。
+- 心情選擇列：五個圓臉 + 標籤，點一下選取（加外框），再點一次取消。
+- 照片：`<input type="file" accept="image/*" multiple>`（不加 `capture`，Android 才會讓使用者選相簿或相機）。每篇最多 4 張；滿 4 張時隱藏「加照片」按鈕。一次選超過剩下的張數時，只加入前面幾張並提示 `Only 4 photos per entry`。
+  - 照片以 4 格正方形縮圖顯示，每張右上角有移除（X）按鈕。
+  - 加入時就壓縮成 `blob` 與 `thumb`（規格見資料模型），依 EXIF 轉正。
+  - 新加入或移除的照片在按 `Save` 時才寫進資料庫；放棄變更時不留下任何照片。
+- 草稿包含日期、心情、標題、內文，不包含照片（照片太大不放 `localStorage`）。
 - 頂部列：左側關閉（X）、標題 `New entry` / `Edit entry`、右側 `Save`。
 - 自動儲存草稿：輸入時把目前內容存到 `localStorage`（新增用 `draft:new`，編輯用 `draft:<id>`）。重新打開同一個新增 / 編輯頁時自動帶回草稿。儲存或放棄後清掉草稿。
 - 按關閉時，若有未儲存的變更，跳出確認 `Discard changes?`（`Discard` / `Keep editing`）。
@@ -110,27 +123,49 @@
 
 **月曆（Calendar）**
 
-- 月份切換（左右箭頭）。
-- 有寫日記的日子顯示當天各篇的心情圓臉，最多 3 個，超過顯示 `+N`。
-- 點日期：列出當天各篇的標題；沒有標題的用內文第一行，兩者都沒有的顯示 `Untitled`。當天沒有日記就直接進入新增。
+- 頂部：月份名稱（如 `November 2026`）、左右箭頭切換月份、`Today` 按鈕跳回本月。
+- 7 欄格子，一週從星期日開始。今天的日號用強調色外框標示。
+- 有寫日記的日子顯示當天各篇的心情圓臉，最多 3 個，超過顯示 `+N`；沒選心情的日記顯示一個強調色小圓點。
+- 點有日記的日期：選取那天，格子下方列出當天各篇（心情圓臉 + 標題；沒有標題的用內文第一行，兩者都沒有的顯示 `Untitled`），點一篇進入檢視頁；列表標題右側有 `Add` 按鈕可在那天新增。
+- 點沒有日記的日期：直接進入新增，日期預設為那天。
 
 **檢視頁**
 
 - 頂部列：左側返回、右側編輯與刪除圖示按鈕。
-- 完整日期（如 `Friday, November 27, 2026`）、心情、標題、內文（保留換行）。照片可點開全螢幕瀏覽。
+- 完整日期（如 `Friday, November 27, 2026`）、心情（圓臉 + 標籤）、標題、內文（保留換行）、照片（兩欄縮圖）。
+- 全螢幕看照片：深色背景、照片完整顯示（不裁切）；左右箭頭、鍵盤左右鍵或左右滑動切換；顯示 `1 / 3`；右上角 X 或 Esc 關閉。
 - 刪除：跳出確認 `Delete this entry?`（`Delete` / `Cancel`），確認後連同照片一起刪除，回到時間軸。
 
 **設定（Settings）**
 
-- 主題：A / B / C / D / System，見「主題」。
-- 匯出全部（`.zip`）、匯入（`.zip`）。
-- 顯示目前佔用空間（`navigator.storage.estimate()`）。
-- 提醒：資料只存在這台裝置，清除瀏覽器資料會讓日記消失，請定期匯出備份。
+由上到下分成幾區：
+
+- **Theme**：Milk Tea / Kraft / Linen / Dark Roast / System 五選一，每個選項有小色塊預覽。選 System 時多一列 `Light theme`，從 A / B / C 選系統淺色時要用的主題。
+- **Backup**：
+  - 提醒文字：`Your diary is stored only on this device. Clearing browser data deletes it, so export a backup regularly.`
+  - `Export` 按鈕：下載 `where-is-my-day-YYYY-MM-DD.zip`。
+  - `Import` 按鈕：選 `.zip` 檔匯入，完成後顯示結果，例如 `Added 3, updated 1, skipped 2 older entries.`；檔案不對時顯示 `This file isn't a Where Is My Day backup.`
+- **Storage**：顯示目前佔用空間（`navigator.storage.estimate()`，例如 `1.2 MB used`）。
+- **App**：瀏覽器支援安裝且還沒安裝時，顯示 `Install app` 按鈕（`beforeinstallprompt`）；顯示版本號。
 
 ### 匯出 / 匯入
 
-- 匯出：`.zip` 內含 `entries.json` 與 `photos/` 資料夾（照片為原檔，不轉 base64）。
-- 匯入：同 `id` 的日記以 `updatedAt` 較新者為準。單篇超過 4 張照片時保留前 4 張並提示。
+- 匯出：`.zip` 內含：
+  - `entries.json`：`{ app: "where-is-my-day", format: 1, exportedAt, entries: Entry[], photos: PhotoMeta[] }`，`PhotoMeta` 為 Photo 去掉 `blob` / `thumb` 的欄位。
+  - `photos/<id>.jpg`（壓縮後的圖）與 `photos/thumbs/<id>.jpg`（縮圖），照片為原檔，不轉 base64。
+- 匯入（合併，不會刪掉這台裝置上的日記）：
+  - 這台沒有的日記：新增。
+  - 同 `id` 已存在：匯入的 `updatedAt` 較新才覆蓋（連同照片整組換掉），否則略過。
+  - 單篇超過 4 張照片時保留前 4 張，結果訊息加上 `Some entries had more than 4 photos; kept the first 4.`
+  - 缺少 `entries.json`、`app` 不符或格式錯誤時整個不匯入。
+
+### PWA
+
+- `vite-plugin-pwa`，`registerType: 'autoUpdate'`：有新版本時下次開啟自動更新。
+- Manifest：`name` `Where Is My Day?`、`short_name` `My Day`、`display: standalone`、`theme_color` / `background_color` 用 A 主題底色 `#F3EADF`、icon 192 / 512 與 maskable 512。
+- Icon：奶茶色圓角方形底，中間一個 `good` 心情圓臉（暫定，見 `plan.md`）。
+- Vite `base: './'`（hash 路由 + 相對路徑，部署在子路徑也能用）。
+- 離線：預先快取所有 build 出來的檔案；Google Fonts 的 CSS 用 stale-while-revalidate、字型檔用 cache-first（一年）。
 
 ### 資料保護
 
@@ -148,10 +183,13 @@
 | D Dark Roast | `#3B2F2A` | `#4A3C35` | `#EADBC8` | `#BBA690` | `#D2A979` | Nunito（標題 Caveat） | 霞鶩文楷 TC | 深色主題 |
 
 - 預設主題：A Milk Tea。
+- 設定存在 `localStorage`：`theme`（`a` / `b` / `c` / `d` / `system`）、`systemLightTheme`（`a` / `b` / `c`）。`index.html` 裡用一小段 inline script 在畫面出現前就套用主題，避免閃一下別的顏色。
 - System（跟隨系統）：系統淺色時用使用者指定的淺色主題（預設 A），深色時用 D。
 - 每套主題是一組 CSS 變數（`--bg`、`--card`、`--ink`、`--sub`、`--acc`、`--font` 等），掛在 `<html data-theme="a|b|c|d">`。元件只讀變數，不寫死顏色。紙膠帶、方格紙、橫線等裝飾由各主題自己的 CSS class 控制。
 - 字體從 Google Fonts 載入，由 Service Worker 快取以便離線使用。中文字體接在英文字體後面當備援。
-- 切換主題時同步更新 `<meta name="theme-color">`。
+- 切換主題時同步更新 `<meta name="theme-color">`（用該主題的底色）。
+- B Kraft 的紙膠帶：每張卡片上緣中間一條半透明膠帶，奇數張赤陶色、偶數張橄欖綠，微微旋轉。
+- C Linen：卡片沒有外框與底色，改用細分隔線；檢視頁與編輯頁的內文有橫線筆記紙背景；按鈕與卡片直角。
 
 ### 心情
 
