@@ -1,10 +1,11 @@
-import { BookOpen, CalendarDays } from 'lucide-react';
+import { BookOpen, CalendarDays, Settings } from 'lucide-react';
 import { NavLink, Outlet } from 'react-router';
 import { t } from '../strings';
 
 const TABS = [
   { to: '/', label: t.journal, Icon: BookOpen, end: true },
   { to: '/calendar', label: t.calendar, Icon: CalendarDays, end: false },
+  { to: '/settings', label: t.settings, Icon: Settings, end: false },
 ];
 
 /** Journal / Calendar / Settings with a bottom bar on phones and a sidebar on wide screens. */

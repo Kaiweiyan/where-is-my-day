@@ -779,3 +779,36 @@ textarea {
 .viewer-next {
   right: 8px;
 }
+
+/* Settings */
+.settings-section h2 {
+  margin: 0 0 6px;
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.settings-note {
+  margin: 0;
+  color: var(--sub);
+  font-size: 14px;
+}
+
+.settings-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 12px 0 4px;
+}
+
+.settings-actions .btn {
+  gap: 6px;
+}
+
+.settings-result {
+  margin: 8px 0 0;
+  font-size: 14px;
+}
+
+.settings-section .field-error {
+  margin: 8px 0 0;
+}

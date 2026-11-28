@@ -1,0 +1,48 @@
+import { screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { describe, expect, it } from 'vitest';
+import { exportBackup } from '../data/backup';
+import { db } from '../data/db';
+import { createEntry } from '../data/entries';
+import { renderAt, withFreshApp } from '../test/app';
+
+withFreshApp();
+
+const zipFile = async (blob: Blob, name = 'backup.zip') =>
+  new File([new Uint8Array(await blob.arrayBuffer())], name, { type: 'application/zip' });
+
+describe('settings', () => {
+  it('is reachable from the navigation', async () => {
+    const user = userEvent.setup();
+    renderAt('/');
+    await user.click(await screen.findByRole('link', { name: 'Settings' }));
+    expect(await screen.findByRole('heading', { name: 'Backup' })).toBeInTheDocument();
+    expect(screen.getByText(/^Version \d+\.\d+\.\d+$/)).toBeInTheDocument();
+  });
+
+  it('imports a backup and reports what happened', async () => {
+    const user = userEvent.setup();
+    await createEntry({ date: '2026-11-27', title: 'From the PC', content: '' });
+    const file = await zipFile(await exportBackup());
+    await db.entries.clear();
+
+    renderAt('/settings');
+    await user.upload(await screen.findByLabelText('Import', { selector: 'input' }), file);
+    expect(await screen.findByRole('status')).toHaveTextContent(
+      'Added 1, updated 0, skipped 0 older entries.',
+    );
+    expect((await db.entries.toArray())[0].title).toBe('From the PC');
+  });
+
+  it('rejects a file that is not a backup', async () => {
+    const user = userEvent.setup();
+    renderAt('/settings');
+    await user.upload(
+      await screen.findByLabelText('Import', { selector: 'input' }),
+      new File(['hello'], 'notes.zip', { type: 'application/zip' }),
+    );
+    expect(await screen.findByRole('status')).toHaveTextContent(
+      "This file isn't a Where Is My Day backup.",
+    );
+  });
+});

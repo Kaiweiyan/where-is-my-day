@@ -5,6 +5,7 @@ import { CalendarPage } from './pages/CalendarPage';
 import { EditorPage } from './pages/EditorPage';
 import { EntryPage } from './pages/EntryPage';
 import { NotFound } from './pages/NotFound';
+import { SettingsPage } from './pages/SettingsPage';
 import { TimelinePage } from './pages/TimelinePage';
 
 export const routes: RouteObject[] = [
@@ -13,6 +14,7 @@ export const routes: RouteObject[] = [
     children: [
       { path: '/', element: <TimelinePage /> },
       { path: '/calendar', element: <CalendarPage /> },
+      { path: '/settings', element: <SettingsPage /> },
     ],
   },
   {
