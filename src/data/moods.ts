@@ -4,9 +4,7 @@ import type { Mood } from './db';
 export type FacePart =
   | { kind: 'dot'; cx: number; cy: number }
   | { kind: 'line'; d: string }
-  | { kind: 'fill'; d: string }
-  /** a line drawn in the face's own color, e.g. the tongue on a filled mouth */
-  | { kind: 'cutout'; d: string };
+  | { kind: 'fill'; d: string };
 
 export interface MoodDef {
   key: Mood;
@@ -32,7 +30,6 @@ export const MOODS: MoodDef[] = [
     parts: [
       { kind: 'line', d: 'M9 16q3.5-4 7 0M24 16q3.5-4 7 0' },
       { kind: 'fill', d: 'M11 22h18a9 9 0 0 1-18 0z' },
-      { kind: 'cutout', d: 'M15 28.5q5 3 10 0' },
     ],
   },
   {

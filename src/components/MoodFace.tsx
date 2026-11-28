@@ -23,14 +23,13 @@ export function MoodFace({ mood, size = 24, decorative = false }: Props) {
           case 'fill':
             return <path key={i} d={p.d} fill={FACE_INK} />;
           case 'line':
-          case 'cutout':
             return (
               <path
                 key={i}
                 d={p.d}
                 fill="none"
-                stroke={p.kind === 'line' ? FACE_INK : m.color}
-                strokeWidth={p.kind === 'line' ? 2.2 : 2}
+                stroke={FACE_INK}
+                strokeWidth={2.2}
                 strokeLinecap="round"
                 strokeLinejoin="round"
               />
