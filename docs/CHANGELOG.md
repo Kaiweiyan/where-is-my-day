@@ -33,6 +33,7 @@
 - 自動化測試 53 項（資料層、匯出匯入、各畫面）
 - 本機手機版預覽頁 `phone.html`（開發用，手機外框 + 三種尺寸）
 - 部署到 GitHub Pages：`https://kaiweiyan.github.io/where-is-my-day/`，push 到 `main` 時自動跑 lint、測試、build 後發布
+- 備份提醒：設定頁警告框與上次備份時間；超過 7 天沒備份時時間軸出現提醒條（`Back up now` / `Later`）
 
 - 建立專案文件：`spec.md`、`plan.md`、`CHANGELOG.md`、`git-style.md`
 - 新增 `CLAUDE.md`，要求每次實作前先讀 `spec.md` 與 `git-style.md`
@@ -50,6 +51,7 @@
 - 建立 git repo，連結 GitHub remote
 - `rad` 心情的嘴巴拿掉牙齒 / 舌頭線條，只留整塊張嘴
 - 中文字體從霞鶩文楷 TC、Noto Serif TC 統一改為思源黑體（Noto Sans TC）
+- 設定頁按鈕改名：`Export` → `Download backup`、`Import` → `Restore from file`
 - 月曆格子改成心情大圓在上、日號縮小放下面；沒寫的日子是中空虛線圓加 `+`；多篇時顯示篇數，取代原本的最多 3 個小圓臉加 `+N`
 
 ### Fixed
