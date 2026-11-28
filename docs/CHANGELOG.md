@@ -34,6 +34,7 @@
 - 本機手機版預覽頁 `phone.html`（開發用，手機外框 + 三種尺寸）
 - 部署到 GitHub Pages：`https://kaiweiyan.github.io/where-is-my-day/`，push 到 `main` 時自動跑 lint、測試、build 後發布
 - 備份提醒：設定頁警告框與上次備份時間；超過 7 天沒備份時時間軸出現提醒條（`Back up now` / `Later`）
+- Google Drive 備份與還原：上傳到使用者雲端硬碟的「Where Is My Day backups」資料夾，只留最新 10 份；可列出備份並選一份還原（只用 `drive.file` 權限）
 
 - 建立專案文件：`spec.md`、`plan.md`、`CHANGELOG.md`、`git-style.md`
 - 新增 `CLAUDE.md`，要求每次實作前先讀 `spec.md` 與 `git-style.md`
