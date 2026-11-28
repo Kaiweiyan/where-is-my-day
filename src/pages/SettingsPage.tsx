@@ -1,5 +1,6 @@
 import { Download, Upload } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
+import { ThemePicker } from '../components/ThemePicker';
 import { exportBackup, importBackup, InvalidBackupError } from '../data/backup';
 import { todayISO } from '../lib/dates';
 import { promptInstall, useCanInstall } from '../lib/install';
@@ -83,6 +84,11 @@ export function SettingsPage() {
       <header className="page-header">
         <h1 className="page-title">{t.settings}</h1>
       </header>
+
+      <section className="card settings-section" aria-labelledby="theme-title">
+        <h2 id="theme-title">{t.theme}</h2>
+        <ThemePicker />
+      </section>
 
       <section className="card settings-section" aria-labelledby="backup-title">
         <h2 id="backup-title">{t.backup}</h2>

@@ -1,17 +1,80 @@
-/* Theme A · Milk Tea (the only theme until step 6 adds switching) */
+/* Themes (spec: 主題). Components read these variables only. */
 :root,
 [data-theme='a'] {
+  /* A · Milk Tea */
   --bg: #f3eadf;
   --card: #fbf6ef;
   --ink: #5b4636;
   --sub: #8c7461;
   --acc: #b08968;
+  --on-acc: #fbf6ef;
   --line: #e6d8c8;
-  --dot: #dccbb8;
   --danger: #b5524a;
   --radius: 14px;
+  --btn-radius: 999px;
+  --bg-pattern: radial-gradient(#dccbb8 1px, transparent 1px);
   --font: 'Nunito', 'LXGW WenKai TC', system-ui, sans-serif;
   --font-head: 'Caveat', 'LXGW WenKai TC', cursive;
+  --head-scale: 1;
+  color-scheme: light;
+}
+
+[data-theme='b'] {
+  /* B · Kraft */
+  --bg: #e2cfaf;
+  --card: #f6eddf;
+  --ink: #4a3b2c;
+  --sub: #7a6650;
+  --acc: #9c5b34;
+  --on-acc: #f6eddf;
+  --line: #d6c09c;
+  --danger: #a3402f;
+  --radius: 4px;
+  --btn-radius: 6px;
+  --bg-pattern: none;
+  --font: 'Lora', 'Noto Serif TC', Georgia, serif;
+  --font-head: 'Lora', 'Noto Serif TC', Georgia, serif;
+  --head-scale: 0.8;
+  --tape-1: rgb(194 112 61 / 55%);
+  --tape-2: rgb(125 132 80 / 50%);
+}
+
+[data-theme='c'] {
+  /* C · Linen */
+  --bg: #f7f3ec;
+  --card: #f7f3ec;
+  --ink: #3e3a35;
+  --sub: #8a8178;
+  --acc: #a68a64;
+  --on-acc: #f7f3ec;
+  --line: #d9cfc1;
+  --rule: #ebe3d7;
+  --danger: #a3402f;
+  --radius: 0;
+  --btn-radius: 2px;
+  --bg-pattern: none;
+  --font: 'EB Garamond', 'Noto Serif TC', Georgia, serif;
+  --font-head: 'EB Garamond', 'Noto Serif TC', Georgia, serif;
+  --head-scale: 0.85;
+}
+
+[data-theme='d'] {
+  /* D · Dark Roast */
+  --bg: #3b2f2a;
+  --card: #4a3c35;
+  --ink: #eadbc8;
+  --sub: #bba690;
+  --acc: #d2a979;
+  --on-acc: #3b2f2a;
+  --line: #5a4a41;
+  --danger: #e08a7e;
+  --radius: 12px;
+  --btn-radius: 999px;
+  --bg-pattern: none;
+  --font: 'Nunito', 'LXGW WenKai TC', system-ui, sans-serif;
+  --font-head: 'Caveat', 'LXGW WenKai TC', cursive;
+  --head-scale: 1;
+  color-scheme: dark;
 }
 
 *,
@@ -28,7 +91,7 @@ body {
   margin: 0;
   min-height: 100dvh;
   background-color: var(--bg);
-  background-image: radial-gradient(var(--dot) 1px, transparent 1px);
+  background-image: var(--bg-pattern);
   background-size: 14px 14px;
   color: var(--ink);
   font-family: var(--font);
@@ -61,7 +124,7 @@ textarea {
 .app-title {
   margin: 0;
   font-family: var(--font-head);
-  font-size: 34px;
+  font-size: calc(34px * var(--head-scale));
   font-weight: 600;
   line-height: 1.2;
 }
@@ -116,7 +179,7 @@ textarea {
   min-height: 40px;
   padding: 0 18px;
   border: 1px solid var(--line);
-  border-radius: 999px;
+  border-radius: var(--btn-radius);
   background: var(--card);
   font-weight: 600;
   text-decoration: none;
@@ -126,7 +189,7 @@ textarea {
 .btn-primary {
   border-color: var(--acc);
   background: var(--acc);
-  color: var(--card);
+  color: var(--on-acc);
 }
 
 .btn:disabled {
@@ -150,8 +213,8 @@ textarea {
   height: 56px;
   border-radius: 50%;
   background: var(--acc);
-  color: var(--card);
-  box-shadow: 0 4px 12px rgb(91 70 54 / 25%);
+  color: var(--on-acc);
+  box-shadow: 0 4px 12px rgb(43 36 32 / 25%);
 }
 
 /* Cards */
@@ -169,7 +232,7 @@ textarea {
 .month-title {
   margin: 20px 0 10px;
   font-family: var(--font-head);
-  font-size: 24px;
+  font-size: calc(24px * var(--head-scale));
   font-weight: 600;
 }
 
@@ -215,7 +278,7 @@ textarea {
 .empty h2 {
   margin: 0 0 4px;
   font-family: var(--font-head);
-  font-size: 28px;
+  font-size: calc(28px * var(--head-scale));
   font-weight: 600;
 }
 
@@ -401,7 +464,7 @@ textarea {
     display: block;
     margin: 0 12px 16px;
     font-family: var(--font-head);
-    font-size: 26px;
+    font-size: calc(26px * var(--head-scale));
     font-weight: 600;
     line-height: 1.2;
     color: var(--ink);
@@ -434,7 +497,7 @@ textarea {
 .page-title {
   margin: 0;
   font-family: var(--font-head);
-  font-size: 30px;
+  font-size: calc(30px * var(--head-scale));
   font-weight: 600;
   line-height: 1.2;
 }
@@ -811,4 +874,149 @@ textarea {
 
 .settings-section .field-error {
   margin: 8px 0 0;
+}
+
+/* Theme decorations */
+
+/* B · Kraft: washi tape on each card, alternating terracotta / olive */
+[data-theme='b'] .entry-card,
+[data-theme='b'] .entry-view {
+  position: relative;
+  margin-top: 18px;
+}
+
+[data-theme='b'] .entry-card::before,
+[data-theme='b'] .entry-view::before {
+  content: '';
+  position: absolute;
+  top: -8px;
+  left: 50%;
+  width: 64px;
+  height: 16px;
+  margin-left: -32px;
+  background: var(--tape-1);
+  transform: rotate(-3deg);
+}
+
+[data-theme='b'] .entry-card:nth-of-type(even)::before {
+  background: var(--tape-2);
+  transform: rotate(3deg);
+}
+
+/* C · Linen: no card boxes, hairline dividers, ruled paper behind writing */
+[data-theme='c'] .card {
+  border: 0;
+  border-bottom: 0.5px solid var(--line);
+  background: transparent;
+}
+
+[data-theme='c'] .entry-card,
+[data-theme='c'] .entry-view,
+[data-theme='c'] .editor {
+  padding-right: 0;
+  padding-left: 0;
+}
+
+[data-theme='c'] .calendar,
+[data-theme='c'] .settings-section,
+[data-theme='c'] .day-list-item {
+  padding-right: 0;
+  padding-left: 0;
+}
+
+[data-theme='c'] .entry-content,
+[data-theme='c'] .editor-content {
+  background-image: repeating-linear-gradient(
+    transparent 0,
+    transparent calc(1.7em - 1px),
+    var(--rule) calc(1.7em - 1px),
+    var(--rule) 1.7em
+  );
+  line-height: 1.7;
+}
+
+[data-theme='c'] .tab-nav {
+  background: var(--bg);
+}
+
+[data-theme='c'] .fab,
+[data-theme='c'] .photo-tile,
+[data-theme='c'] .entry-photo,
+[data-theme='c'] .card-photos img,
+[data-theme='c'] .dialog {
+  border-radius: 2px;
+}
+
+/* D · Dark Roast */
+[data-theme='d'] .viewer,
+[data-theme='d'] .scrim {
+  color-scheme: dark;
+}
+
+/* Theme picker */
+.theme-options {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.theme-option {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: transparent;
+  font-size: 14px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+.theme-option[aria-checked='true'] {
+  border-color: var(--acc);
+  box-shadow: inset 0 0 0 1px var(--acc);
+}
+
+.theme-swatch {
+  display: flex;
+  flex: none;
+  overflow: hidden;
+  border: 0.5px solid rgb(0 0 0 / 15%);
+  border-radius: 6px;
+}
+
+.theme-swatch span {
+  width: 10px;
+  height: 22px;
+}
+
+.theme-system-auto {
+  display: flex;
+  flex: none;
+  width: 30px;
+  height: 22px;
+  overflow: hidden;
+  border: 0.5px solid rgb(0 0 0 / 15%);
+  border-radius: 6px;
+}
+
+.theme-system-auto span {
+  flex: 1;
+}
+
+.theme-subhead {
+  margin: 14px 0 0;
+  color: var(--sub);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+/* The sidebar already shows the app name on wide screens. */
+@media (min-width: 900px) {
+  .tab-content .app-title {
+    display: none;
+  }
 }

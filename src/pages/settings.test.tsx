@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { exportBackup } from '../data/backup';
@@ -44,5 +44,28 @@ describe('settings', () => {
     expect(await screen.findByRole('status')).toHaveTextContent(
       "This file isn't a Where Is My Day backup.",
     );
+  });
+});
+
+describe('theme', () => {
+  it('switches theme, saves it, and offers a light theme for System', async () => {
+    const user = userEvent.setup();
+    renderAt('/settings');
+    const group = await screen.findByRole('radiogroup', { name: 'Theme' });
+    expect(within(group).getByRole('radio', { name: 'Milk Tea' })).toHaveAttribute(
+      'aria-checked',
+      'true',
+    );
+
+    await user.click(within(group).getByRole('radio', { name: 'Kraft' }));
+    expect(document.documentElement.dataset.theme).toBe('b');
+    expect(localStorage.getItem('theme')).toBe('b');
+    expect(screen.queryByRole('radiogroup', { name: 'Light theme' })).not.toBeInTheDocument();
+
+    await user.click(within(group).getByRole('radio', { name: 'System' }));
+    const light = screen.getByRole('radiogroup', { name: 'Light theme' });
+    await user.click(within(light).getByRole('radio', { name: 'Linen' }));
+    expect(localStorage.getItem('systemLightTheme')).toBe('c');
+    expect(document.documentElement.dataset.theme).toBe('c'); // jsdom reports light mode
   });
 });
