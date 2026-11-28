@@ -12,7 +12,7 @@
 
 ## [Unreleased]
 
-建立文件與規則、完成第一批功能設計，並實作第一步（寫日記、時間軸、檢視頁）。
+建立文件與規則、完成第一批功能設計，並實作第一批全部功能（部署除外）。
 
 ### Added
 
@@ -22,7 +22,15 @@
 - 編輯頁：日期、標題、內文；全部空白時提示 `Write something first`；標題按 Enter 跳到內文（輸入法選字時不跳）；草稿自動存在 `localStorage`；有變更時關閉要確認
 - 檢視頁：完整日期、標題、內文；刪除前確認
 - 啟動時申請持久化儲存（`navigator.storage.persist()`）
-- 資料層與畫面的自動化測試（25 項）
+- 心情：五種自製圓臉（rad / good / meh / bad / awful），編輯頁選擇、時間軸與檢視頁顯示，草稿保留心情
+- 月曆：月份切換與 `Today`、每格最多 3 個心情圓臉加 `+N`、點日期列出當天日記或直接新增
+- 導覽：手機為底部導覽列、寬螢幕（≥ 900px）為左側欄
+- 照片：每篇最多 4 張，加入時壓縮並依 EXIF 轉正；時間軸縮圖、檢視頁兩欄顯示、全螢幕左右切換
+- 設定頁：主題、匯出 / 匯入備份、空間用量、安裝 app、版本號
+- 匯出 / 匯入：`.zip`（`entries.json` + 照片檔），匯入採合併，較新的才覆蓋，格式錯誤整個不匯入
+- 四套主題（Milk Tea、Kraft、Linen、Dark Roast）與跟隨系統，畫面出現前就套用
+- PWA：manifest、暫定 icon、Service Worker 離線快取（含 Google Fonts）
+- 自動化測試 53 項（資料層、匯出匯入、各畫面）
 
 - 建立專案文件：`spec.md`、`plan.md`、`CHANGELOG.md`、`git-style.md`
 - 新增 `CLAUDE.md`，要求每次實作前先讀 `spec.md` 與 `git-style.md`
