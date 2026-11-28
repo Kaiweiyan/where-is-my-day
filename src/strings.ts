@@ -32,7 +32,6 @@ export const t = {
   previousMonth: 'Previous month',
   nextMonth: 'Next month',
   today: 'Today',
-  moreEntries: (n: number) => `+${n}`,
 
   // Photos
   photos: 'Photos',

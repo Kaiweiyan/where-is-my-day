@@ -52,18 +52,26 @@ describe('calendar', () => {
     expect(monthGrid('2026-12')[2]).toBe('2026-12-01'); // Tuesday
   });
 
-  it('shows up to 3 faces per day and +N for the rest', async () => {
+  it('shows the latest mood big with an entry count, and empty days as + rings', async () => {
     for (const mood of ['rad', 'good', 'meh', 'bad', 'awful'] as const)
       await createEntry({ date: '2026-11-27', title: mood, content: '', mood });
+    await createEntry({ date: '2026-11-27', title: 'newest, no mood', content: '' });
     await createEntry({ date: '2026-11-03', title: 'plain', content: '' });
     renderAt('/calendar?month=2026-11');
+
+    // the newest entry has no mood, so the newest one that does ("awful") is shown
     const day = await screen.findByRole('button', {
-      name: 'Friday, November 27, 2026, 5 entries',
+      name: 'Friday, November 27, 2026, 6 entries, awful',
     });
-    expect(day.querySelectorAll('svg.mood-face')).toHaveLength(3);
-    expect(within(day).getByText('+2')).toBeInTheDocument();
+    expect(day.querySelectorAll('svg.mood-face')).toHaveLength(1);
+    expect(within(day).getByText('6')).toHaveClass('day-count');
+
     const plain = screen.getByRole('button', { name: 'Tuesday, November 3, 2026, 1 entry' });
-    expect(plain.querySelector('.no-mood-dot')).not.toBeNull();
+    expect(plain.querySelector('.day-written')).not.toBeNull();
+    expect(plain.querySelector('.day-count')).toBeNull();
+
+    const empty = screen.getByRole('button', { name: 'Monday, November 9, 2026' });
+    expect(empty.querySelector('.day-empty svg')).not.toBeNull();
   });
 
   it('lists a day with entries and opens one', async () => {

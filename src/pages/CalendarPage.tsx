@@ -3,6 +3,7 @@ import { ChevronLeft, ChevronRight, Plus } from 'lucide-react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { MoodFace } from '../components/MoodFace';
 import type { Entry } from '../data/db';
+import { MOOD_BY_KEY } from '../data/moods';
 import { entryLabel, listEntriesBetween } from '../data/entries';
 import {
   addMonths,
@@ -18,7 +19,7 @@ import {
 } from '../lib/dates';
 import { t } from '../strings';
 
-const MAX_FACES = 3;
+const DAY_FACE = 32;
 
 export function CalendarPage() {
   const navigate = useNavigate();
@@ -95,6 +96,7 @@ export function CalendarPage() {
                 date={date}
                 entries={byDay.get(date) ?? []}
                 isToday={date === today}
+                isFuture={date > today}
                 isSelected={date === selected}
                 onClick={() => onDay(date)}
               />
@@ -130,28 +132,36 @@ function DayCell({
   date,
   entries,
   isToday,
+  isFuture,
   isSelected,
   onClick,
 }: {
   date: string;
   entries: Entry[];
   isToday: boolean;
+  isFuture: boolean;
   isSelected: boolean;
   onClick: () => void;
 }) {
-  const shown = entries.slice(0, MAX_FACES);
-  const extra = entries.length - shown.length;
+  // entries are newest first, so this is the latest entry that has a mood
+  const mood = entries.find((e) => e.mood)?.mood;
+  const count = entries.length;
   const cls = [
     'day-cell',
     isToday && 'today',
+    isFuture && 'future',
     isSelected && 'selected',
-    entries.length && 'has-entries',
+    count > 0 && 'has-entries',
   ]
     .filter(Boolean)
     .join(' ');
-  const label =
-    formatFullDate(date) +
-    (entries.length ? `, ${entries.length} ${entries.length === 1 ? 'entry' : 'entries'}` : '');
+  const label = [
+    formatFullDate(date),
+    count > 0 && `${count} ${count === 1 ? 'entry' : 'entries'}`,
+    mood && MOOD_BY_KEY[mood].label,
+  ]
+    .filter(Boolean)
+    .join(', ');
   return (
     <button
       type="button"
@@ -160,19 +170,19 @@ function DayCell({
       aria-label={label}
       aria-pressed={isSelected}
     >
+      <span className="day-mark" aria-hidden="true">
+        {mood ? (
+          <MoodFace mood={mood} size={DAY_FACE} decorative />
+        ) : count > 0 ? (
+          <span className="day-written" />
+        ) : (
+          <span className="day-empty">
+            <Plus size={16} strokeWidth={2.5} />
+          </span>
+        )}
+        {count > 1 && <span className="day-count">{count}</span>}
+      </span>
       <span className="day-number">{dayOfMonth(date)}</span>
-      {entries.length > 0 && (
-        <span className="day-moods" aria-hidden="true">
-          {shown.map((e) =>
-            e.mood ? (
-              <MoodFace key={e.id} mood={e.mood} size={14} decorative />
-            ) : (
-              <span key={e.id} className="no-mood-dot" />
-            ),
-          )}
-          {extra > 0 && <span className="day-more">{t.moreEntries(extra)}</span>}
-        </span>
-      )}
     </button>
   );
 }
