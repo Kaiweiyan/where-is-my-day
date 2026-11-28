@@ -1,0 +1,169 @@
+<!doctype html>
+<!--
+  Dev-only phone preview (spec: 本機手機預覽).
+  Run `npm run dev`, then open http://localhost:5173/phone.html.
+  Not part of the production build: Vite only builds index.html.
+-->
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Phone preview · Where Is My Day?</title>
+    <link rel="icon" href="/icons/icon.svg" type="image/svg+xml" />
+    <style>
+      :root {
+        --bezel: 12px;
+        --toolbar-h: 56px;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        height: 100%;
+        margin: 0;
+      }
+
+      body {
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+        background: #e9e4dd;
+        color: #3e3a35;
+        font:
+          14px/1.4 system-ui,
+          sans-serif;
+      }
+
+      .toolbar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        min-height: var(--toolbar-h);
+        padding: 10px 16px;
+      }
+
+      .toolbar strong {
+        margin-right: 8px;
+        font-weight: 600;
+      }
+
+      .toolbar button {
+        min-height: 32px;
+        padding: 0 12px;
+        border: 1px solid #cfc6ba;
+        border-radius: 999px;
+        background: #fff;
+        color: inherit;
+        font: inherit;
+        cursor: pointer;
+      }
+
+      .toolbar button[aria-pressed='true'] {
+        border-color: #b08968;
+        background: #b08968;
+        color: #fff;
+      }
+
+      .stage {
+        display: flex;
+        flex: 1;
+        align-items: center;
+        justify-content: center;
+        min-height: 0;
+      }
+
+      /* The frame is laid out at full size and scaled down to fit the window. */
+      .phone {
+        flex: none;
+        padding: var(--bezel);
+        border-radius: 48px;
+        background: #2b2420;
+        box-shadow: 0 18px 50px rgb(43 36 32 / 30%);
+        transform-origin: center;
+      }
+
+      .screen {
+        display: block;
+        overflow: hidden;
+        border: 0;
+        border-radius: 36px;
+        background: #fff;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="toolbar" role="toolbar" aria-label="Phone preview">
+      <strong>Phone preview</strong>
+      <span id="sizes"></span>
+      <button type="button" id="reload">Reload</button>
+    </div>
+    <div class="stage" id="stage">
+      <div class="phone" id="phone">
+        <iframe class="screen" id="screen" src="/" title="Where Is My Day? on a phone"></iframe>
+      </div>
+    </div>
+    <script>
+      const SIZES = [
+        { w: 360, h: 740 },
+        { w: 390, h: 844 },
+        { w: 412, h: 915 },
+      ];
+      const KEY = 'phonePreviewSize';
+      const phone = document.getElementById('phone');
+      const screen = document.getElementById('screen');
+      const stage = document.getElementById('stage');
+      const sizesEl = document.getElementById('sizes');
+
+      let current = 1;
+      try {
+        const saved = localStorage.getItem(KEY);
+        if (saved !== null && SIZES[Number(saved)]) current = Number(saved);
+      } catch (e) {}
+
+      function fit() {
+        const { w, h } = SIZES[current];
+        screen.style.width = w + 'px';
+        screen.style.height = h + 'px';
+        const bezel = 2 * parseFloat(getComputedStyle(phone).paddingTop);
+        const margin = 24;
+        const scale = Math.min(
+          1,
+          (stage.clientHeight - margin) / (h + bezel),
+          (stage.clientWidth - margin) / (w + bezel),
+        );
+        phone.style.transform = `scale(${scale})`;
+        // Scaling doesn't change layout size; shrink the box so nothing overflows.
+        phone.style.margin = `${((scale - 1) * (h + bezel)) / 2}px ${((scale - 1) * (w + bezel)) / 2}px`;
+      }
+
+      function render() {
+        sizesEl.replaceChildren(
+          ...SIZES.map((s, i) => {
+            const b = document.createElement('button');
+            b.type = 'button';
+            b.textContent = `${s.w} × ${s.h}`;
+            b.setAttribute('aria-pressed', String(i === current));
+            b.onclick = () => {
+              current = i;
+              try {
+                localStorage.setItem(KEY, String(i));
+              } catch (e) {}
+              render();
+            };
+            return b;
+          }),
+        );
+        fit();
+      }
+
+      document.getElementById('reload').onclick = () => screen.contentWindow.location.reload();
+      window.addEventListener('resize', fit);
+      render();
+    </script>
+  </body>
+</html>
