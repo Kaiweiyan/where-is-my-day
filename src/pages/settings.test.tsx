@@ -27,7 +27,10 @@ describe('settings', () => {
     await db.entries.clear();
 
     renderAt('/settings');
-    await user.upload(await screen.findByLabelText('Import', { selector: 'input' }), file);
+    await user.upload(
+      await screen.findByLabelText('Restore from file', { selector: 'input' }),
+      file,
+    );
     expect(await screen.findByRole('status')).toHaveTextContent(
       'Added 1, updated 0, skipped 0 older entries.',
     );
@@ -38,7 +41,7 @@ describe('settings', () => {
     const user = userEvent.setup();
     renderAt('/settings');
     await user.upload(
-      await screen.findByLabelText('Import', { selector: 'input' }),
+      await screen.findByLabelText('Restore from file', { selector: 'input' }),
       new File(['hello'], 'notes.zip', { type: 'application/zip' }),
     );
     expect(await screen.findByRole('status')).toHaveTextContent(

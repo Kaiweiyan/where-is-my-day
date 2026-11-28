@@ -1,9 +1,10 @@
-import { Download, Upload } from 'lucide-react';
+import { Download, TriangleAlert, Upload } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { ThemePicker } from '../components/ThemePicker';
-import { exportBackup, importBackup, InvalidBackupError } from '../data/backup';
-import { todayISO } from '../lib/dates';
+import { importBackup, InvalidBackupError } from '../data/backup';
+import { daysSince, useBackupStatus } from '../lib/backupStatus';
 import { promptInstall, useCanInstall } from '../lib/install';
+import { useDownloadBackup } from '../lib/useDownloadBackup';
 import { t } from '../strings';
 
 function formatBytes(n: number): string {
@@ -11,17 +12,6 @@ function formatBytes(n: number): string {
   if (n < 1024 * 1024) return `${(n / 1024).toFixed(1)} KB`;
   if (n < 1024 * 1024 * 1024) return `${(n / 1024 / 1024).toFixed(1)} MB`;
   return `${(n / 1024 / 1024 / 1024).toFixed(2)} GB`;
-}
-
-function download(blob: Blob, filename: string) {
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = filename;
-  document.body.append(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 10_000);
 }
 
 async function estimateUsage(): Promise<number | null> {
@@ -32,11 +22,12 @@ async function estimateUsage(): Promise<number | null> {
   }
 }
 
-type Busy = 'export' | 'import' | null;
-
 export function SettingsPage() {
   const fileRef = useRef<HTMLInputElement>(null);
-  const [busy, setBusy] = useState<Busy>(null);
+  const [restoring, setRestoring] = useState(false);
+  const backup = useDownloadBackup();
+  const { lastBackupAt } = useBackupStatus();
+  const busy = restoring || backup.busy;
   const [message, setMessage] = useState<{ text: string; error?: boolean } | null>(null);
   const [usage, setUsage] = useState<number | null | undefined>(undefined);
   const canInstall = useCanInstall();
@@ -53,18 +44,13 @@ export function SettingsPage() {
     };
   }, [usageCheck]);
 
-  const onExport = async () => {
-    setBusy('export');
+  const onDownload = () => {
     setMessage(null);
-    try {
-      download(await exportBackup(), `where-is-my-day-${todayISO()}.zip`);
-    } finally {
-      setBusy(null);
-    }
+    backup.run();
   };
 
   const onImport = async (file: File) => {
-    setBusy('import');
+    setRestoring(true);
     setMessage(null);
     try {
       const r = await importBackup(await file.arrayBuffer());
@@ -75,7 +61,7 @@ export function SettingsPage() {
       if (!(e instanceof InvalidBackupError)) console.error(e);
       setMessage({ text: t.importInvalid, error: true });
     } finally {
-      setBusy(null);
+      setRestoring(false);
     }
   };
 
@@ -92,27 +78,35 @@ export function SettingsPage() {
 
       <section className="card settings-section" aria-labelledby="backup-title">
         <h2 id="backup-title">{t.backup}</h2>
-        <p className="settings-note">{t.backupNote}</p>
+        <p className="warning-box">
+          <TriangleAlert size={20} aria-hidden="true" />
+          <span>{t.backupWarning}</span>
+        </p>
+        <p className="settings-note">
+          {lastBackupAt === null
+            ? t.neverBackedUp
+            : t.lastBackup(t.daysAgo(daysSince(lastBackupAt)))}
+        </p>
         <div className="settings-actions">
-          <button type="button" className="btn" onClick={onExport} disabled={busy !== null}>
+          <button type="button" className="btn btn-primary" onClick={onDownload} disabled={busy}>
             <Download size={18} aria-hidden="true" />
-            {busy === 'export' ? t.exporting : t.export}
+            {backup.busy ? t.preparingBackup : t.downloadBackup}
           </button>
           <button
             type="button"
             className="btn"
             onClick={() => fileRef.current?.click()}
-            disabled={busy !== null}
+            disabled={busy}
           >
             <Upload size={18} aria-hidden="true" />
-            {busy === 'import' ? t.importing : t.import}
+            {restoring ? t.restoring : t.restoreFromFile}
           </button>
           <input
             ref={fileRef}
             type="file"
             accept=".zip,application/zip"
             hidden
-            aria-label={t.import}
+            aria-label={t.restoreFromFile}
             onChange={(e) => {
               const file = e.target.files?.[0];
               e.target.value = '';

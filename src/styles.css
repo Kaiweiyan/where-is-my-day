@@ -1054,3 +1054,68 @@ textarea {
     display: none;
   }
 }
+
+/* Backup warning and reminder */
+:root,
+[data-theme] {
+  --warn-bg: color-mix(in srgb, var(--danger) 12%, var(--card));
+  --warn-ink: var(--danger);
+}
+
+.warning-box {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 4px 0 10px;
+  padding: 10px 12px;
+  border: 1px solid color-mix(in srgb, var(--danger) 35%, transparent);
+  border-radius: 10px;
+  background: var(--warn-bg);
+  color: var(--ink);
+  font-size: 14px;
+}
+
+.warning-box svg {
+  flex: none;
+  margin-top: 1px;
+  color: var(--warn-ink);
+}
+
+.reminder {
+  display: flex;
+  gap: 12px;
+  margin: 12px 0 4px;
+  padding: 14px 16px;
+  border: 1px solid color-mix(in srgb, var(--acc) 45%, transparent);
+  border-radius: var(--radius);
+  background: color-mix(in srgb, var(--acc) 14%, var(--card));
+}
+
+.reminder-icon {
+  flex: none;
+  color: var(--acc);
+}
+
+.reminder-body h2 {
+  margin: 0 0 2px;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.reminder-body p {
+  margin: 0;
+  color: var(--sub);
+  font-size: 14px;
+}
+
+.reminder-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+[data-theme='c'] .reminder,
+[data-theme='c'] .warning-box {
+  border-radius: 2px;
+}

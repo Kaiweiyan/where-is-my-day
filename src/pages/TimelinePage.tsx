@@ -1,6 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { Plus } from 'lucide-react';
 import { Link } from 'react-router';
+import { BackupReminder } from '../components/BackupReminder';
 import { BlobImage } from '../components/BlobImage';
 import { MoodFace } from '../components/MoodFace';
 import type { Entry } from '../data/db';
@@ -16,6 +17,8 @@ export function TimelinePage() {
       <header className="page-header">
         <h1 className="app-title">{t.appName}</h1>
       </header>
+
+      {entries && <BackupReminder entryCount={entries.length} />}
 
       {entries && entries.length === 0 && (
         <div className="empty">
