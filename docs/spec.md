@@ -44,7 +44,7 @@
 | 套件管理 | npm（Node 22） |
 | Lint / Format | ESLint + Prettier |
 | 測試 | Vitest + Testing Library（jsdom）+ `fake-indexeddb` |
-| 手機測試 | `npm run dev -- --host`，手機連同一個區網開 `http://<電腦 IP>:5173` |
+| 手機測試 | 電腦上用 `phone.html` 看手機版面（見「本機手機預覽」）；實機用 USB 線 + 電腦 Chrome 的 `chrome://inspect` 連接埠轉送，手機開 `http://localhost:5173`（WSL 預設 NAT 網路，手機無法直接連區網 IP） |
 
 ### 資料模型
 
@@ -166,6 +166,15 @@
 - Icon：奶茶色圓角方形底，中間一個 `good` 心情圓臉（暫定，見 `plan.md`）。
 - Vite `base: './'`（hash 路由 + 相對路徑，部署在子路徑也能用）。
 - 離線：預先快取所有 build 出來的檔案；Google Fonts 的 CSS 用 stale-while-revalidate、字型檔用 cache-first（一年）。
+
+### 本機手機預覽
+
+- 開發用的頁面 `phone.html`：`npm run dev` 之後在電腦瀏覽器開 `http://localhost:5173/phone.html`。
+- 畫面中間是手機外框，裡面用 iframe 載入 app，所以 app 會以手機寬度的版面顯示（底部導覽列）。
+- 上方工具列：尺寸切換 `360 × 740`、`390 × 844`（預設）、`412 × 915`，以及 `Reload` 按鈕。選的尺寸記在 `localStorage`。
+- 視窗高度不夠時，整支手機等比例縮小，不會出現捲軸。
+- 和同一個瀏覽器的 `http://localhost:5173/` 是同一個網域，日記資料共用。
+- 只在開發時使用，`npm run build` 不會把它放進正式版。
 
 ### 資料保護
 
