@@ -1,10 +1,13 @@
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { exportBackup } from '../data/backup';
 import { db } from '../data/db';
 import { createEntry } from '../data/entries';
 import { renderAt, withFreshApp } from '../test/app';
+
+// The Drive-buttons test below needs "no client ID"; nothing else here touches Drive.
+vi.mock('../config', () => ({ GOOGLE_CLIENT_ID: '' }));
 
 withFreshApp();
 
