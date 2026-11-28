@@ -4,14 +4,13 @@
 
 ## Phase 0 — 專案初始化
 
-工具與手機測試方式已定案，寫在 [spec.md](spec.md) 的「技術選型」。
+工具、手機測試方式與部署（GitHub Pages）已定案，寫在 [spec.md](spec.md)。
 
-- [ ] 決定部署位置：GitHub Pages 或 Cloudflare Pages（Android 安裝 PWA 需要 HTTPS）
 - [ ] App icon：目前暫定為奶茶色底 + `good` 圓臉（設計在 [spec.md](spec.md) 的「PWA」），可再換
 
 ## 功能清單
 
-第一批（A1–A4、B1–B3、C1–C2、D1、E1）已定案並實作完成（部署除外），設計在 [spec.md](spec.md)。打勾代表屬於第一批。
+第一批（A1–A4、B1–B3、C1–C2、D1、E1）已定案並實作完成，設計在 [spec.md](spec.md)。打勾代表屬於第一批。
 
 ### A. 寫日記
 

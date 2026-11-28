@@ -172,6 +172,17 @@
 - Vite `base: './'`（hash 路由 + 相對路徑，部署在子路徑也能用）。
 - 離線：預先快取所有 build 出來的檔案；Google Fonts 的 CSS 用 stale-while-revalidate、字型檔用 cache-first（一年）。
 
+### 部署與安裝
+
+- 網址：`https://kaiweiyan.github.io/where-is-my-day/`（GitHub Pages）。部署的只有程式，日記資料不會上傳。
+- 自動部署：GitHub Actions（`.github/workflows/deploy.yml`）在 push 到 `main` 時執行 `npm ci` → lint → 測試 → build，全部通過才把 `dist/` 發布到 GitHub Pages；任一步失敗就不部署。也可以在 Actions 頁面手動執行。
+- 更新：部署後，已安裝的 app 下次開啟時自動換成新版（見「PWA」）。
+- 各平台安裝方式：
+  - Android：Chrome 開網址 → 選單 →「安裝應用程式」。
+  - Windows：Chrome 或 Edge 開網址 → 網址列右側的安裝圖示。
+  - Mac：Chrome 開網址 → 網址列右側的安裝圖示（Safari 的「加入 Dock」沒有測試）。
+- 每台裝置、每個瀏覽器的資料各自獨立，搬資料用設定頁的匯出 / 匯入。
+
 ### 本機手機預覽
 
 - 開發用的頁面 `phone.html`：`npm run dev` 之後在電腦瀏覽器開 `http://localhost:5173/phone.html`。
@@ -225,9 +236,7 @@
 
 範圍：A1–A4、B1–B3、C1–C2、D1、E1（編號見 `plan.md`），程式都已完成並測試過。
 
-尚未完成：
-
-- 部署到 HTTPS 網址（E1 的一部分）：部署位置還沒決定，見 `plan.md`。部署之前只能在本機（`localhost`）安裝與離線使用。
+部署設定已完成，網址見「部署與安裝」。
 
 ### 先不做的
 
