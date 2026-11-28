@@ -72,3 +72,11 @@ describe('theme', () => {
     expect(document.documentElement.dataset.theme).toBe('c'); // jsdom reports light mode
   });
 });
+
+describe('Google Drive buttons', () => {
+  it('are hidden while no OAuth client ID is configured', async () => {
+    renderAt('/settings');
+    await screen.findByRole('button', { name: 'Download backup' });
+    expect(screen.queryByRole('button', { name: 'Back up to Google Drive' })).toBeNull();
+  });
+});

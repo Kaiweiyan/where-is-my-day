@@ -1,8 +1,23 @@
-import { Download, TriangleAlert, Upload } from 'lucide-react';
+import { CloudDownload, CloudUpload, Download, TriangleAlert, Upload } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { ThemePicker } from '../components/ThemePicker';
-import { importBackup, InvalidBackupError } from '../data/backup';
-import { daysSince, useBackupStatus } from '../lib/backupStatus';
+import { exportBackup, importBackup, InvalidBackupError } from '../data/backup';
+import {
+  backupFileName,
+  downloadDriveBackup,
+  DriveError,
+  listDriveBackups,
+  uploadDriveBackup,
+  type DriveBackup,
+} from '../data/drive';
+import { daysSince, recordBackup, useBackupStatus } from '../lib/backupStatus';
+import {
+  clearAccessToken,
+  driveBackupAvailable,
+  getAccessToken,
+  loadGoogleSignIn,
+  SignInCancelledError,
+} from '../lib/googleAuth';
 import { promptInstall, useCanInstall } from '../lib/install';
 import { useDownloadBackup } from '../lib/useDownloadBackup';
 import { t } from '../strings';
@@ -14,6 +29,14 @@ function formatBytes(n: number): string {
   return `${(n / 1024 / 1024 / 1024).toFixed(2)} GB`;
 }
 
+const driveTimeFmt = new Intl.DateTimeFormat('en-US', {
+  month: 'short',
+  day: 'numeric',
+  year: 'numeric',
+  hour: 'numeric',
+  minute: '2-digit',
+});
+
 async function estimateUsage(): Promise<number | null> {
   try {
     return (await navigator.storage?.estimate?.())?.usage ?? null;
@@ -22,15 +45,27 @@ async function estimateUsage(): Promise<number | null> {
   }
 }
 
+type Busy = 'restore' | 'drive-backup' | 'drive-list' | null;
+type Message = { text: string; error?: boolean };
+
+function driveErrorMessage(e: unknown): Message {
+  if (e instanceof SignInCancelledError) return { text: t.driveCancelled, error: true };
+  if (e instanceof DriveError && e.status === 401) clearAccessToken();
+  if (!(e instanceof DriveError)) console.error(e);
+  return { text: t.driveFailed, error: true };
+}
+
 export function SettingsPage() {
   const fileRef = useRef<HTMLInputElement>(null);
-  const [restoring, setRestoring] = useState(false);
+  const [busyState, setBusy] = useState<Busy>(null);
   const backup = useDownloadBackup();
   const { lastBackupAt } = useBackupStatus();
-  const busy = restoring || backup.busy;
-  const [message, setMessage] = useState<{ text: string; error?: boolean } | null>(null);
+  const busy = busyState !== null || backup.busy;
+  const [message, setMessage] = useState<Message | null>(null);
+  const [driveBackups, setDriveBackups] = useState<DriveBackup[] | null>(null);
   const [usage, setUsage] = useState<number | null | undefined>(undefined);
   const canInstall = useCanInstall();
+  const showDrive = driveBackupAvailable();
 
   const [usageCheck, setUsageCheck] = useState(0);
 
@@ -44,16 +79,29 @@ export function SettingsPage() {
     };
   }, [usageCheck]);
 
+  // Load Google's script ahead of time so a click can open the sign-in popup immediately.
+  useEffect(() => {
+    if (showDrive && navigator.onLine) loadGoogleSignIn().catch(() => {});
+  }, [showDrive]);
+
   const onDownload = () => {
     setMessage(null);
     backup.run();
   };
 
-  const onImport = async (file: File) => {
-    setRestoring(true);
+  /** Restores from any source; shows the same result message for file and Drive. */
+  const restore = async (load: () => Promise<ArrayBuffer>) => {
+    setBusy('restore');
     setMessage(null);
     try {
-      const r = await importBackup(await file.arrayBuffer());
+      let data: ArrayBuffer;
+      try {
+        data = await load();
+      } catch (e) {
+        setMessage(driveErrorMessage(e));
+        return;
+      }
+      const r = await importBackup(data);
       const text = t.importResult(r.added, r.updated, r.skipped);
       setMessage({ text: r.trimmedPhotos ? `${text} ${t.importTrimmedPhotos}` : text });
       setUsageCheck((n) => n + 1);
@@ -61,7 +109,38 @@ export function SettingsPage() {
       if (!(e instanceof InvalidBackupError)) console.error(e);
       setMessage({ text: t.importInvalid, error: true });
     } finally {
-      setRestoring(false);
+      setBusy(null);
+    }
+  };
+
+  const onDriveBackup = async () => {
+    setMessage(null);
+    setDriveBackups(null);
+    setBusy('drive-backup');
+    try {
+      const token = await getAccessToken(); // first: the popup needs the click's user gesture
+      await uploadDriveBackup(token, await exportBackup(), backupFileName());
+      recordBackup();
+      setMessage({ text: t.driveBackedUp });
+    } catch (e) {
+      setMessage(driveErrorMessage(e));
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const onDriveList = async () => {
+    setMessage(null);
+    setBusy('drive-list');
+    try {
+      const list = await listDriveBackups(await getAccessToken());
+      setDriveBackups(list);
+      if (list.length === 0) setMessage({ text: t.driveEmpty });
+    } catch (e) {
+      setDriveBackups(null);
+      setMessage(driveErrorMessage(e));
+    } finally {
+      setBusy(null);
     }
   };
 
@@ -99,7 +178,7 @@ export function SettingsPage() {
             disabled={busy}
           >
             <Upload size={18} aria-hidden="true" />
-            {restoring ? t.restoring : t.restoreFromFile}
+            {busyState === 'restore' ? t.restoring : t.restoreFromFile}
           </button>
           <input
             ref={fileRef}
@@ -110,10 +189,45 @@ export function SettingsPage() {
             onChange={(e) => {
               const file = e.target.files?.[0];
               e.target.value = '';
-              if (file) onImport(file);
+              if (file) restore(() => file.arrayBuffer());
             }}
           />
         </div>
+        {showDrive && (
+          <div className="settings-actions">
+            <button type="button" className="btn" onClick={onDriveBackup} disabled={busy}>
+              <CloudUpload size={18} aria-hidden="true" />
+              {busyState === 'drive-backup' ? t.uploadingToDrive : t.backUpToDrive}
+            </button>
+            <button type="button" className="btn" onClick={onDriveList} disabled={busy}>
+              <CloudDownload size={18} aria-hidden="true" />
+              {busyState === 'drive-list' ? t.loadingDriveBackups : t.restoreFromDrive}
+            </button>
+          </div>
+        )}
+        {driveBackups && driveBackups.length > 0 && (
+          <section className="drive-list" aria-labelledby="drive-list-title">
+            <h3 id="drive-list-title">{t.driveBackupsTitle}</h3>
+            {driveBackups.map((b) => {
+              const when = driveTimeFmt.format(new Date(b.createdTime));
+              return (
+                <button
+                  key={b.id}
+                  type="button"
+                  className="drive-item"
+                  aria-label={t.restoreDriveBackup(when)}
+                  disabled={busy}
+                  onClick={() =>
+                    restore(async () => downloadDriveBackup(await getAccessToken(), b.id))
+                  }
+                >
+                  <span>{when}</span>
+                  <span className="drive-size">{formatBytes(b.size)}</span>
+                </button>
+              );
+            })}
+          </section>
+        )}
         {message && (
           <p className={message.error ? 'field-error' : 'settings-result'} role="status">
             {message.text}

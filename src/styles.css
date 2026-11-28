@@ -1119,3 +1119,37 @@ textarea {
 [data-theme='c'] .warning-box {
   border-radius: 2px;
 }
+
+/* Google Drive backup list */
+.drive-list {
+  margin-top: 12px;
+}
+
+.drive-list h3 {
+  margin: 0 0 6px;
+  color: var(--sub);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.drive-item {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  padding: 10px 12px;
+  border: 0;
+  border-bottom: 0.5px solid var(--line);
+  background: transparent;
+  font-size: 14px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.drive-item:hover {
+  background: color-mix(in srgb, var(--acc) 10%, transparent);
+}
+
+.drive-size {
+  color: var(--sub);
+}
