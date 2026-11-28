@@ -31,6 +31,7 @@
 - 四套主題（Milk Tea、Kraft、Linen、Dark Roast）與跟隨系統，畫面出現前就套用
 - PWA：manifest、暫定 icon、Service Worker 離線快取（含 Google Fonts）
 - 自動化測試 53 項（資料層、匯出匯入、各畫面）
+- 本機手機版預覽頁 `phone.html`（開發用，手機外框 + 三種尺寸）
 
 - 建立專案文件：`spec.md`、`plan.md`、`CHANGELOG.md`、`git-style.md`
 - 新增 `CLAUDE.md`，要求每次實作前先讀 `spec.md` 與 `git-style.md`
