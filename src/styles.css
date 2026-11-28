@@ -13,8 +13,8 @@
   --radius: 14px;
   --btn-radius: 999px;
   --bg-pattern: radial-gradient(#dccbb8 1px, transparent 1px);
-  --font: 'Nunito', 'LXGW WenKai TC', system-ui, sans-serif;
-  --font-head: 'Caveat', 'LXGW WenKai TC', cursive;
+  --font: 'Nunito', 'Noto Sans TC', system-ui, sans-serif;
+  --font-head: 'Caveat', 'Noto Sans TC', cursive;
   --head-scale: 1;
   color-scheme: light;
 }
@@ -32,8 +32,8 @@
   --radius: 4px;
   --btn-radius: 6px;
   --bg-pattern: none;
-  --font: 'Lora', 'Noto Serif TC', Georgia, serif;
-  --font-head: 'Lora', 'Noto Serif TC', Georgia, serif;
+  --font: 'Lora', 'Noto Sans TC', Georgia, serif;
+  --font-head: 'Lora', 'Noto Sans TC', Georgia, serif;
   --head-scale: 0.8;
   --tape-1: rgb(194 112 61 / 55%);
   --tape-2: rgb(125 132 80 / 50%);
@@ -53,8 +53,8 @@
   --radius: 0;
   --btn-radius: 2px;
   --bg-pattern: none;
-  --font: 'EB Garamond', 'Noto Serif TC', Georgia, serif;
-  --font-head: 'EB Garamond', 'Noto Serif TC', Georgia, serif;
+  --font: 'EB Garamond', 'Noto Sans TC', Georgia, serif;
+  --font-head: 'EB Garamond', 'Noto Sans TC', Georgia, serif;
   --head-scale: 0.85;
 }
 
@@ -71,8 +71,8 @@
   --radius: 12px;
   --btn-radius: 999px;
   --bg-pattern: none;
-  --font: 'Nunito', 'LXGW WenKai TC', system-ui, sans-serif;
-  --font-head: 'Caveat', 'LXGW WenKai TC', cursive;
+  --font: 'Nunito', 'Noto Sans TC', system-ui, sans-serif;
+  --font-head: 'Caveat', 'Noto Sans TC', cursive;
   --head-scale: 1;
   color-scheme: dark;
 }
