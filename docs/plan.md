@@ -39,13 +39,7 @@
 - [x] **C3 備份提醒**：設計在 [spec.md](spec.md)（時間軸提醒條、設定頁警告與上次備份時間）
 - [ ] **C4 雲端同步**：Supabase / Firebase / 自架，或同步到 Google Drive；與「只存本機」有取捨
 - [ ] **C5 清除全部資料**：二次確認
-- [ ] **C6 備份到 Google Drive**（方向已定，等 OAuth 用戶端 ID）：
-  - 設定頁 `Back up to Google Drive`：Google 登入並允許後，把和 `Download backup` 相同的 `.zip` 上傳到使用者雲端硬碟的「Where Is My Day backups」資料夾，並記錄備份時間。
-  - `Restore from Google Drive`：列出該資料夾的備份，選一個還原（規則同 `Restore from file`）。
-  - 權限只用 `drive.file`（只看得到 app 自己建立的檔案）；用 Google Identity Services 在瀏覽器取得 token，不需要伺服器。
-  - 只保留最新 10 份，較舊的自動刪除。
-  - 不在背景自動備份（瀏覽器版每次都要使用者按按鈕）。
-  - 前置作業：使用者在 Google Cloud Console 建立專案與 OAuth 用戶端 ID（網頁應用程式，允許來源 `https://kaiweiyan.github.io` 與 `http://localhost:5173`）。
+- [x] **C6 備份到 Google Drive**：設計在 [spec.md](spec.md) 的「Google Drive 備份」
 
 ### D. 介面
 

@@ -155,6 +155,7 @@
   - 上次備份時間：`Last backup: today` / `yesterday` / `3 days ago`，從沒備份過時顯示 `Never backed up`。
   - `Download backup` 按鈕：下載 `where-is-my-day-YYYY-MM-DD.zip`（日記與照片都在這一個檔案裡），並記錄備份時間。
   - `Restore from file` 按鈕：選 `.zip` 檔匯入，完成後顯示結果，例如 `Added 3, updated 1, skipped 2 older entries.`；檔案不對時顯示 `This file isn't a Where Is My Day backup.`
+  - `Back up to Google Drive`、`Restore from Google Drive` 兩個按鈕，見「Google Drive 備份」。
   - 上次備份時間與提醒延後時間存在 `localStorage`（`lastBackupAt`、`backupReminderSnoozedUntil`）。清除瀏覽器資料時這兩個值也會一起清掉，之後會顯示 `Never backed up`。
 - **Storage**：顯示目前佔用空間（`navigator.storage.estimate()`，例如 `1.2 MB used`）。
 - **App**：瀏覽器支援安裝且還沒安裝時，顯示 `Install app` 按鈕（`beforeinstallprompt`）；顯示版本號。
@@ -197,6 +198,21 @@
 - 視窗高度不夠時，整支手機等比例縮小，不會出現捲軸。
 - 和同一個瀏覽器的 `http://localhost:5173/` 是同一個網域，日記資料共用。
 - 只在開發時使用，`npm run build` 不會把它放進正式版。
+
+### Google Drive 備份
+
+- 檔案只放在使用者自己的 Google 雲端硬碟，沒有我們的伺服器。
+- 登入：Google Identity Services（`https://accounts.google.com/gsi/client`，按下按鈕時才載入），在瀏覽器取得 access token，權限只有 `https://www.googleapis.com/auth/drive.file`（只看得到 app 自己建立的檔案與資料夾）。token 只存在記憶體，有效期間內（約 1 小時）不再跳出登入。
+- OAuth 用戶端 ID 寫在 `src/config.ts`（本來就是公開值）。沒有設定時，設定頁不顯示這兩個按鈕。
+- `Back up to Google Drive`：
+  1. 找雲端硬碟根目錄下名為 `Where Is My Day backups` 的資料夾，沒有就建立。
+  2. 上傳和 `Download backup` 相同的 `.zip`，檔名 `where-is-my-day-YYYY-MM-DD-HHmm.zip`（本地時間），用 resumable upload（照片多時檔案可能超過 5 MB）。
+  3. 只保留最新 10 份，依建立時間刪掉較舊的。
+  4. 記錄備份時間（和下載備份相同的 `lastBackupAt`），顯示 `Backed up to Google Drive.`
+- `Restore from Google Drive`：登入後在按鈕下方列出資料夾內的備份（新到舊，顯示日期時間與檔案大小），點一份就下載並還原，規則與結果訊息同 `Restore from file`。資料夾裡沒有備份時顯示 `No backups in Google Drive yet.`
+- 錯誤訊息：登入視窗被關掉或拒絕 → `Google sign-in was cancelled.`；其他失敗（離線、Google 回傳錯誤）→ `Couldn't reach Google Drive. Check your connection and try again.`
+- 不在背景自動備份：瀏覽器版每次都要使用者按按鈕。時間軸提醒條的 `Back up now` 仍然是下載檔案。
+- Google Cloud 設定（使用者自己的帳號）：啟用 Google Drive API；OAuth 同意畫面為 External、維持 Testing 狀態並把自己加入測試使用者；用戶端類型為網頁應用程式，允許的 JavaScript 來源為 `https://kaiweiyan.github.io` 與 `http://localhost:5173`。Testing 狀態下登入時會看到「Google 尚未驗證這個應用程式」，按「繼續」即可。
 
 ### 資料保護
 
