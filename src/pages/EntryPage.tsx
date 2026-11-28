@@ -3,6 +3,8 @@ import { ArrowLeft, Pencil, Trash2 } from 'lucide-react';
 import { useCallback, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { ConfirmDialog } from '../components/ConfirmDialog';
+import { MoodFace } from '../components/MoodFace';
+import { MOOD_BY_KEY } from '../data/moods';
 import { deleteEntry, getEntry } from '../data/entries';
 import { formatFullDate } from '../lib/dates';
 import { clearDraft, draftKey } from '../lib/drafts';
@@ -53,6 +55,12 @@ export function EntryPage() {
 
       <article className="card entry-view">
         <p className="entry-date">{formatFullDate(entry.date)}</p>
+        {entry.mood && (
+          <p className="entry-mood" style={{ color: MOOD_BY_KEY[entry.mood].color }}>
+            <MoodFace mood={entry.mood} size={32} decorative />
+            {MOOD_BY_KEY[entry.mood].label}
+          </p>
+        )}
         {entry.title && <h1 className="entry-title">{entry.title}</h1>}
         {entry.content && <p className="entry-content">{entry.content}</p>}
       </article>

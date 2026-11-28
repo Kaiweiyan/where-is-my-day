@@ -2,6 +2,7 @@ import { X } from 'lucide-react';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useParams, useSearchParams } from 'react-router';
 import { ConfirmDialog } from '../components/ConfirmDialog';
+import { MoodPicker } from '../components/MoodPicker';
 import type { Entry } from '../data/db';
 import {
   createEntry,
@@ -44,6 +45,7 @@ function EditorLoader({ id, storageKey }: { id?: string; storageKey: string }) {
             date: existing.date,
             title: existing.title,
             content: existing.content,
+            mood: existing.mood,
           };
           result = { baseline, initial: loadDraft(storageKey) ?? baseline, existing };
         }
@@ -68,7 +70,7 @@ function EditorLoader({ id, storageKey }: { id?: string; storageKey: string }) {
 }
 
 const sameDraft = (a: Draft, b: Draft) =>
-  a.date === b.date && a.title === b.title && a.content === b.content;
+  a.date === b.date && a.title === b.title && a.content === b.content && a.mood === b.mood;
 
 function EditorForm({ storageKey, baseline, initial, existing }: Loaded & { storageKey: string }) {
   const leave = useLeave();
@@ -101,7 +103,7 @@ function EditorForm({ storageKey, baseline, initial, existing }: Loaded & { stor
 
   const onSave = async () => {
     if (saving) return;
-    const input = { ...form, mood: existing?.mood, photoIds: existing?.photoIds };
+    const input = { ...form, photoIds: existing?.photoIds };
     if (isEmptyInput(input)) {
       setError(t.writeSomethingFirst);
       return;
@@ -162,6 +164,7 @@ function EditorForm({ storageKey, baseline, initial, existing }: Loaded & { stor
             if (isISODate(e.target.value)) update({ date: e.target.value });
           }}
         />
+        <MoodPicker value={form.mood} onChange={(mood) => update({ mood })} />
         <input
           type="text"
           className="editor-title"

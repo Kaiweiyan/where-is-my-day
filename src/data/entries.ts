@@ -1,3 +1,4 @@
+import Dexie from 'dexie';
 import { uuid } from '../lib/uuid';
 import { db, type Entry, type Mood } from './db';
 
@@ -69,6 +70,22 @@ export async function getEntry(id: string): Promise<Entry | undefined> {
 /** Newest first: by date, then by createdAt within the same day. */
 export async function listEntries(): Promise<Entry[]> {
   return db.entries.orderBy('[date+createdAt]').reverse().toArray();
+}
+
+/** Entries with `from <= date <= to` (ISO dates), newest first like the timeline. */
+export async function listEntriesBetween(from: string, to: string): Promise<Entry[]> {
+  return db.entries
+    .where('[date+createdAt]')
+    .between([from, Dexie.minKey], [to, Dexie.maxKey])
+    .reverse()
+    .toArray();
+}
+
+/** First line to show for an entry in a list: title, else first content line, else 'Untitled'. */
+export function entryLabel(e: Pick<Entry, 'title' | 'content'>, untitled: string): string {
+  if (e.title) return e.title;
+  const line = e.content.split('\n').find((l) => l.trim() !== '');
+  return line?.trim() || untitled;
 }
 
 /** Groups an already sorted list by month ('YYYY-MM'), keeping order. */

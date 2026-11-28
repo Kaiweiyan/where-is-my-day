@@ -37,3 +37,29 @@ export const formatWeekday = (iso: string) => weekdayFmt.format(parseISODate(iso
 export const formatFullDate = (iso: string) => fullFmt.format(parseISODate(iso));
 /** 27 */
 export const dayOfMonth = (iso: string) => parseISODate(iso).getDate();
+
+// Months are 'YYYY-MM'.
+
+export const monthOf = (iso: string) => iso.slice(0, 7);
+
+export function isISOMonth(s: string | null | undefined): s is string {
+  return !!s && /^\d{4}-\d{2}$/.test(s) && isISODate(`${s}-01`);
+}
+
+export function addMonths(month: string, n: number): string {
+  const [y, m] = month.split('-').map(Number);
+  return monthOf(toISODate(new Date(y, m - 1 + n, 1)));
+}
+
+/** Calendar cells for a month, weeks starting on Sunday; null pads the first and last week. */
+export function monthGrid(month: string): (string | null)[] {
+  const [y, m] = month.split('-').map(Number);
+  const first = new Date(y, m - 1, 1);
+  const days = new Date(y, m, 0).getDate();
+  const cells: (string | null)[] = Array(first.getDay()).fill(null);
+  for (let d = 1; d <= days; d++) cells.push(toISODate(new Date(y, m - 1, d)));
+  while (cells.length % 7) cells.push(null);
+  return cells;
+}
+
+export const WEEKDAY_INITIALS = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];

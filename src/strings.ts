@@ -1,6 +1,9 @@
 // All UI copy lives here so a translation can be added later.
 export const t = {
   appName: 'Where Is My Day?',
+  journal: 'Journal',
+  calendar: 'Calendar',
+  settings: 'Settings',
   newEntry: 'New entry',
   editEntry: 'Edit entry',
   save: 'Save',
@@ -9,7 +12,9 @@ export const t = {
   edit: 'Edit',
   delete: 'Delete',
   cancel: 'Cancel',
+  add: 'Add',
   date: 'Date',
+  mood: 'Mood',
   titlePlaceholder: 'Title',
   contentPlaceholder: 'Write about your day…',
   writeSomethingFirst: 'Write something first',
@@ -21,4 +26,50 @@ export const t = {
   emptyBody: 'Tap + to write about today.',
   entryNotFound: "This entry doesn't exist",
   backToJournal: 'Back to journal',
+  untitled: 'Untitled',
+
+  // Calendar
+  previousMonth: 'Previous month',
+  nextMonth: 'Next month',
+  today: 'Today',
+  moreEntries: (n: number) => `+${n}`,
+
+  // Photos
+  photos: 'Photos',
+  addPhoto: 'Add photo',
+  removePhoto: 'Remove photo',
+  photoLimit: 'Only 4 photos per entry',
+  photoFailed: "Couldn't read that image",
+  photoOf: (i: number, n: number) => `${i} / ${n}`,
+  previousPhoto: 'Previous photo',
+  nextPhoto: 'Next photo',
+  photoAlt: (i: number) => `Photo ${i}`,
+
+  // Settings
+  theme: 'Theme',
+  lightTheme: 'Light theme',
+  themeNames: {
+    a: 'Milk Tea',
+    b: 'Kraft',
+    c: 'Linen',
+    d: 'Dark Roast',
+    system: 'System',
+  },
+  backup: 'Backup',
+  backupNote:
+    'Your diary is stored only on this device. Clearing browser data deletes it, so export a backup regularly.',
+  export: 'Export',
+  import: 'Import',
+  exporting: 'Exporting…',
+  importing: 'Importing…',
+  importResult: (added: number, updated: number, skipped: number) =>
+    `Added ${added}, updated ${updated}, skipped ${skipped} older ${skipped === 1 ? 'entry' : 'entries'}.`,
+  importTrimmedPhotos: 'Some entries had more than 4 photos; kept the first 4.',
+  importInvalid: "This file isn't a Where Is My Day backup.",
+  storage: 'Storage',
+  storageUsed: (size: string) => `${size} used`,
+  storageUnknown: "This browser doesn't report storage use.",
+  app: 'App',
+  installApp: 'Install app',
+  version: (v: string) => `Version ${v}`,
 } as const;

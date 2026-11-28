@@ -1,0 +1,118 @@
+import { screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { describe, expect, it } from 'vitest';
+import { createEntry, entryLabel, getEntry, listEntries } from '../data/entries';
+import { monthGrid, todayISO } from '../lib/dates';
+import { renderAt, withFreshApp } from '../test/app';
+
+withFreshApp();
+
+describe('mood', () => {
+  it('picks a mood, toggles it off, and saves a mood-only entry', async () => {
+    const user = userEvent.setup();
+    renderAt('/', '/new?date=2026-11-27');
+    const good = await screen.findByRole('button', { name: 'good' });
+    await user.click(good);
+    expect(good).toHaveAttribute('aria-pressed', 'true');
+    await user.click(good);
+    expect(good).toHaveAttribute('aria-pressed', 'false');
+    await user.click(screen.getByRole('button', { name: 'rad' }));
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(async () => expect(await listEntries()).toHaveLength(1));
+    expect((await listEntries())[0]).toMatchObject({ mood: 'rad', title: '', content: '' });
+    expect(await screen.findByRole('img', { name: 'rad' })).toBeInTheDocument();
+  });
+
+  it('keeps the mood in the draft and can clear it when editing', async () => {
+    const user = userEvent.setup();
+    const id = await createEntry({ date: '2026-11-27', title: 'x', content: '', mood: 'bad' });
+    renderAt(`/entry/${id}`, `/entry/${id}/edit`);
+    const bad = await screen.findByRole('button', { name: 'bad' });
+    expect(bad).toHaveAttribute('aria-pressed', 'true');
+    await user.click(bad);
+    expect(JSON.parse(localStorage.getItem(`draft:${id}`)!).mood).toBeUndefined();
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(async () => expect((await getEntry(id))!.mood).toBeUndefined());
+  });
+
+  it('shows the mood with its label on the entry page', async () => {
+    const id = await createEntry({ date: '2026-11-27', title: 'x', content: '', mood: 'meh' });
+    renderAt(`/entry/${id}`);
+    expect(await screen.findByText('meh')).toBeInTheDocument();
+  });
+});
+
+describe('calendar', () => {
+  it('builds Sunday-first month grids', () => {
+    const nov = monthGrid('2026-11'); // Nov 1, 2026 is a Sunday
+    expect(nov[0]).toBe('2026-11-01');
+    expect(nov.length % 7).toBe(0);
+    const feb = monthGrid('2026-02'); // Feb 1, 2026 is a Sunday; 28 days
+    expect(feb.filter(Boolean)).toHaveLength(28);
+    expect(monthGrid('2026-12')[2]).toBe('2026-12-01'); // Tuesday
+  });
+
+  it('shows up to 3 faces per day and +N for the rest', async () => {
+    for (const mood of ['rad', 'good', 'meh', 'bad', 'awful'] as const)
+      await createEntry({ date: '2026-11-27', title: mood, content: '', mood });
+    await createEntry({ date: '2026-11-03', title: 'plain', content: '' });
+    renderAt('/calendar?month=2026-11');
+    const day = await screen.findByRole('button', {
+      name: 'Friday, November 27, 2026, 5 entries',
+    });
+    expect(day.querySelectorAll('svg.mood-face')).toHaveLength(3);
+    expect(within(day).getByText('+2')).toBeInTheDocument();
+    const plain = screen.getByRole('button', { name: 'Tuesday, November 3, 2026, 1 entry' });
+    expect(plain.querySelector('.no-mood-dot')).not.toBeNull();
+  });
+
+  it('lists a day with entries and opens one', async () => {
+    const user = userEvent.setup();
+    const id = await createEntry({
+      date: '2026-11-27',
+      title: '',
+      content: '\nFirst line\nSecond',
+    });
+    const router = renderAt('/calendar?month=2026-11');
+    await user.click(await screen.findByRole('button', { name: /^Friday, November 27, 2026/ }));
+    const list = screen.getByRole('region', { name: 'Friday, November 27, 2026' });
+    expect(within(list).getByRole('link', { name: 'Add' })).toHaveAttribute(
+      'href',
+      '/new?date=2026-11-27',
+    );
+    await user.click(within(list).getByText('First line'));
+    await waitFor(() => expect(router.state.location.pathname).toBe(`/entry/${id}`));
+  });
+
+  it('goes straight to a new entry on an empty day', async () => {
+    const user = userEvent.setup();
+    const router = renderAt('/calendar?month=2026-11');
+    await user.click(await screen.findByRole('button', { name: 'Monday, November 9, 2026' }));
+    await waitFor(() => expect(router.state.location.pathname).toBe('/new'));
+    expect(router.state.location.search).toBe('?date=2026-11-09');
+    expect(await screen.findByLabelText('Date')).toHaveValue('2026-11-09');
+  });
+
+  it('switches months and jumps back to today', async () => {
+    const user = userEvent.setup();
+    renderAt('/calendar?month=2026-01');
+    expect(await screen.findByRole('heading', { name: 'January 2026' })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Previous month' }));
+    expect(screen.getByRole('heading', { name: 'December 2025' })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Next month' }));
+    await user.click(screen.getByRole('button', { name: 'Next month' }));
+    expect(screen.getByRole('heading', { name: 'February 2026' })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Today' }));
+    const now = new Date(`${todayISO()}T00:00`);
+    const label = now.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+    expect(screen.getByRole('heading', { name: label })).toBeInTheDocument();
+  });
+});
+
+describe('entryLabel', () => {
+  it('falls back from title to first content line to Untitled', () => {
+    expect(entryLabel({ title: 'T', content: 'c' }, 'Untitled')).toBe('T');
+    expect(entryLabel({ title: '', content: '\n  hi  \nthere' }, 'Untitled')).toBe('hi');
+    expect(entryLabel({ title: '', content: ' \n ' }, 'Untitled')).toBe('Untitled');
+  });
+});

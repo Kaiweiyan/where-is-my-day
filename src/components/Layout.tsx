@@ -1,6 +1,7 @@
 import { Outlet } from 'react-router';
 
-export function Layout() {
+/** Full-screen pages (editor, entry view) without the tab navigation. */
+export function PageLayout() {
   return (
     <main className="app">
       <Outlet />

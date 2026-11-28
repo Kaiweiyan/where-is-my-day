@@ -1,6 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { Plus } from 'lucide-react';
 import { Link } from 'react-router';
+import { MoodFace } from '../components/MoodFace';
 import type { Entry } from '../data/db';
 import { groupByMonth, listEntries } from '../data/entries';
 import { dayOfMonth, formatMonth, formatWeekday } from '../lib/dates';
@@ -45,6 +46,11 @@ function EntryCard({ entry }: { entry: Entry }) {
       <div className="card-date">
         <b>{dayOfMonth(entry.date)}</b>
         <span>{formatWeekday(entry.date)}</span>
+        {entry.mood && (
+          <span className="card-mood">
+            <MoodFace mood={entry.mood} size={24} />
+          </span>
+        )}
       </div>
       {entry.title && <h3 className="card-title">{entry.title}</h3>}
       {entry.content && <p className="card-preview">{entry.content}</p>}

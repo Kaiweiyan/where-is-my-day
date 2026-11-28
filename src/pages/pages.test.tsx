@@ -1,28 +1,11 @@
-import { cleanup, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { createMemoryRouter, RouterProvider } from 'react-router';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { db } from '../data/db';
 import { createEntry, getEntry, listEntries } from '../data/entries';
-import { routes } from '../routes';
+import { renderAt, withFreshApp } from '../test/app';
 
-function renderAt(...initialEntries: string[]) {
-  const router = createMemoryRouter(routes, {
-    initialEntries,
-    initialIndex: initialEntries.length - 1,
-  });
-  render(<RouterProvider router={router} />);
-  return router;
-}
-
-// Recreate the database per test so nothing (including Dexie's live-query cache) carries over;
-// with only clear(), a later test saw a timeline result from an earlier one.
-beforeEach(async () => {
-  await db.delete();
-  await db.open();
-  localStorage.clear();
-});
-afterEach(cleanup);
+withFreshApp();
 
 describe('timeline', () => {
   it('shows the empty state', async () => {
