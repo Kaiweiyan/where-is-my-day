@@ -1,6 +1,6 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { createEntry, entryLabel, getEntry, listEntries } from '../data/entries';
 import { monthGrid, todayISO } from '../lib/dates';
 import { renderAt, withFreshApp } from '../test/app';
@@ -53,10 +53,14 @@ describe('calendar', () => {
   });
 
   it('shows the latest mood big with an entry count, and empty days as + rings', async () => {
+    // distinct createdAt values so "newest" is well defined even on a fast machine
+    let clock = Date.UTC(2026, 10, 28);
+    const now = vi.spyOn(Date, 'now').mockImplementation(() => (clock += 1000));
     for (const mood of ['rad', 'good', 'meh', 'bad', 'awful'] as const)
       await createEntry({ date: '2026-11-27', title: mood, content: '', mood });
     await createEntry({ date: '2026-11-27', title: 'newest, no mood', content: '' });
     await createEntry({ date: '2026-11-03', title: 'plain', content: '' });
+    now.mockRestore();
     renderAt('/calendar?month=2026-11');
 
     // the newest entry has no mood, so the newest one that does ("awful") is shown
