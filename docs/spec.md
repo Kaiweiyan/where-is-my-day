@@ -104,6 +104,10 @@
 - 右下角 FAB（+）新增今天的日記。
 - 點卡片進入檢視頁。
 - 沒有任何日記時顯示空狀態：`Start your first entry`、`Tap + to write about today.`
+- 備份提醒條（在標題下方、日記列表上方），條件全部成立才出現：至少有一篇日記；從沒備份過，或上次備份超過 7 天；沒有被延後。
+  - 文字：標題 `Back up your diary`；從沒備份過時 `It's stored only in this browser. Download a backup to keep it safe.`，否則 `Your last backup was N days ago.`
+  - `Back up now`：直接下載備份檔（和設定頁的 `Download backup` 相同），完成後提醒條消失。
+  - `Later`：24 小時內不再出現。
 
 **編輯頁**
 
@@ -147,9 +151,11 @@
 
 - **Theme**：Milk Tea / Kraft / Linen / Dark Roast / System 五選一，每個選項有小色塊預覽。選 System 時多一列 `Light theme`，從 A / B / C 選系統淺色時要用的主題。
 - **Backup**：
-  - 提醒文字：`Your diary is stored only on this device. Clearing browser data deletes it, so export a backup regularly.`
-  - `Export` 按鈕：下載 `where-is-my-day-YYYY-MM-DD.zip`。
-  - `Import` 按鈕：選 `.zip` 檔匯入，完成後顯示結果，例如 `Added 3, updated 1, skipped 2 older entries.`；檔案不對時顯示 `This file isn't a Where Is My Day backup.`
+  - 最上方醒目的警告框（警告色底 + 圖示）：`Your diary is stored only in this browser. Clearing browser data or uninstalling the app deletes every entry. Back up regularly.`
+  - 上次備份時間：`Last backup: today` / `yesterday` / `3 days ago`，從沒備份過時顯示 `Never backed up`。
+  - `Download backup` 按鈕：下載 `where-is-my-day-YYYY-MM-DD.zip`（日記與照片都在這一個檔案裡），並記錄備份時間。
+  - `Restore from file` 按鈕：選 `.zip` 檔匯入，完成後顯示結果，例如 `Added 3, updated 1, skipped 2 older entries.`；檔案不對時顯示 `This file isn't a Where Is My Day backup.`
+  - 上次備份時間與提醒延後時間存在 `localStorage`（`lastBackupAt`、`backupReminderSnoozedUntil`）。清除瀏覽器資料時這兩個值也會一起清掉，之後會顯示 `Never backed up`。
 - **Storage**：顯示目前佔用空間（`navigator.storage.estimate()`，例如 `1.2 MB used`）。
 - **App**：瀏覽器支援安裝且還沒安裝時，顯示 `Install app` 按鈕（`beforeinstallprompt`）；顯示版本號。
 
