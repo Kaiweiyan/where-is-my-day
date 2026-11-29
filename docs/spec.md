@@ -178,6 +178,8 @@
 - 匯出：`.zip` 內含：
   - `entries.json`：`{ app: "where-is-my-day", format: 1, exportedAt, entries: Entry[], photos: PhotoMeta[] }`，`PhotoMeta` 為 Photo 去掉 `blob` / `thumb` 的欄位。
   - `photos/<id>.jpg`（壓縮後的圖）與 `photos/thumbs/<id>.jpg`（縮圖），照片為原檔，不轉 base64。
+- 解壓縮程式（JSZip）和主程式打包在同一個檔案，不分開動態載入：每次部署檔名都會改變，更新前開著的舊視窗會找不到分開的檔案。
+- `This file isn't a Where Is My Day backup.` 只用在檔案本身有問題時（不是 zip、格式不符、缺照片）；其他錯誤顯示 `Something went wrong. Try again.`
 - 匯入（合併，不會刪掉這台裝置上的日記）：
   - 這台沒有的日記：新增。
   - 同 `id` 已存在：匯入的 `updatedAt` 較新才覆蓋（連同照片整組換掉），否則略過。
