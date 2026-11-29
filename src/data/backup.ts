@@ -1,7 +1,9 @@
 // Export / import of the whole diary as a .zip (spec: 匯出 / 匯入).
 // Works on bytes rather than Blobs so it runs the same in browsers and tests.
 
-import type JSZip from 'jszip';
+// A static import on purpose: a separately loaded chunk is renamed on every deploy, and a window
+// opened before an update could no longer fetch it (spec: 匯出 / 匯入).
+import JSZip from 'jszip';
 import { isISODate } from '../lib/dates';
 import { db, type Entry, type Photo } from './db';
 import { PHOTOS_MAX } from './entries';
@@ -34,9 +36,6 @@ export class InvalidBackupError extends Error {
   }
 }
 
-// JSZip is only needed for backups, so keep it out of the main bundle.
-const loadJSZip = async () => (await import('jszip')).default;
-
 const photoPath = (id: string) => `photos/${id}.jpg`;
 const thumbPath = (id: string) => `photos/thumbs/${id}.jpg`;
 
@@ -50,7 +49,7 @@ async function toBytes(blob: Blob): Promise<Uint8Array> {
 
 export async function exportBackup(now = new Date()): Promise<Blob> {
   const [entries, photos] = await Promise.all([db.entries.toArray(), db.photos.toArray()]);
-  const zip = new (await loadJSZip())();
+  const zip = new JSZip();
   const manifest: Manifest = {
     app: APP,
     format: FORMAT,
@@ -124,7 +123,7 @@ async function readManifest(zip: JSZip): Promise<Manifest> {
 export async function importBackup(data: ArrayBuffer | Uint8Array): Promise<ImportResult> {
   let zip: JSZip;
   try {
-    zip = await (await loadJSZip()).loadAsync(data);
+    zip = await JSZip.loadAsync(data);
   } catch {
     throw new InvalidBackupError('not a zip file');
   }

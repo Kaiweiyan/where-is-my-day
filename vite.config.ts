@@ -55,6 +55,8 @@ export default defineConfig({
       },
     }),
   ],
+  // One JS file on purpose (spec: 匯出 / 匯入); it is precached, so its size is a one-off download.
+  build: { chunkSizeWarningLimit: 700 },
   define: {
     __APP_VERSION__: JSON.stringify(pkg.version),
   },
