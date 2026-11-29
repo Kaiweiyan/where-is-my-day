@@ -58,6 +58,8 @@
 | `content` | string | 內文，純文字，選填 |
 | `mood` | `Mood?` | 選填，見「心情」 |
 | `photoIds` | string[] | 對應 `Photo.id`，依顯示順序，最多 4 個 |
+| `tags` | string[] | 標籤，見「標籤」；舊資料沒有這欄時當作空陣列 |
+| `deletedAt` | number? | 移到垃圾桶的時間（epoch 毫秒）；沒有代表沒被刪，見「垃圾桶」 |
 | `createdAt` / `updatedAt` | number | 建立、修改時間（epoch 毫秒） |
 
 **Photo（照片）**
@@ -92,20 +94,22 @@
 | `#/entry/:id/edit` | 編輯頁 |
 | `#/calendar` | 月曆（可帶 `?month=YYYY-MM&day=YYYY-MM-DD`，記住看的月份和選的日子，返回時不會跑掉） |
 | `#/settings` | 設定 |
+| `#/search` | 搜尋與篩選（條件放在 `?q=&mood=&tag=`，`mood` / `tag` 可重複） |
+| `#/trash` | 垃圾桶 |
 
-找不到的日記（例如已刪除）顯示 `This entry doesn't exist` 和回時間軸的按鈕。
+找不到的日記（包括在垃圾桶裡的）顯示 `This entry doesn't exist` 和回時間軸的按鈕。
 
 **時間軸（Journal）**
 
-- 頂部標題 `Where Is My Day?`。
+- 頂部標題 `Where Is My Day?`，右側放大鏡圖示按鈕進入搜尋。
 - 日記依月份分組，組標題如 `November 2026`。依 `date` 由新到舊；同一天的依 `createdAt` 由新到舊。
-- 每張卡片顯示：日號（30px，強調色）+ 星期（16px，如 `27 Fri`）、心情圖示、標題（沒有標題就不顯示這一行）、內文（完整顯示、保留換行，不截斷）、照片拼貼。
+- 每張卡片顯示：日號（30px，強調色）+ 星期（16px，如 `27 Fri`）、心情圖示、標題（沒有標題就不顯示這一行）、內文（完整顯示、保留換行，不截斷）、標籤（`#travel` 小標籤，沒有就不顯示）、照片拼貼。
 - 標題 20px 粗體。心情圖示 36px，放在日期列右側；沒選心情的日記在同一位置顯示虛線圓 + 加表情圖示（提醒可以補選心情）。照片用「照片拼貼」顯示。
 - 右下角 FAB（+）新增今天的日記。
 - 點卡片進入檢視頁。
 - 沒有任何日記時顯示空狀態：`Start your first entry`、`Tap + to write about today.`
-- 備份提醒條（在標題下方、日記列表上方），條件全部成立才出現：至少有一篇日記；從沒備份過，或上次備份超過 7 天；沒有被延後。
-  - 文字：標題 `Back up your diary`；從沒備份過時 `It's stored only in this browser. Download a backup to keep it safe.`，否則 `Your last backup was N days ago.`
+- 備份提醒條（在標題下方、日記列表上方），條件全部成立才出現：至少有一篇日記；從沒備份過、上次備份超過 7 天、或上次備份用的格式版本比現在舊；沒有被延後。
+  - 文字：標題 `Back up your diary`；從沒備份過時 `It's stored only in this browser. Download a backup to keep it safe.`，格式版本舊時 `The app has been updated. Back up again.`，否則 `Your last backup was N days ago.`
   - `Back up now`：直接下載備份檔（和設定頁的 `Download backup` 相同），完成後提醒條消失，並顯示同樣的成功視窗。
   - `Later`：24 小時內不再出現。
 
@@ -122,7 +126,8 @@
 
 **編輯頁**
 
-- 由上到下：日期（預設今天，可改）→ 心情選擇列 → 標題（單行）→ 內文（多行，隨內容自動長高）→ 照片。
+- 由上到下：日期（預設今天，可改）→ 心情選擇列 → 標題（單行）→ 內文（多行，隨內容自動長高）→ 標籤 → 照片。
+- 只有標籤、沒有標題 / 內文 / 心情 / 照片時，不能儲存。
 - 標題和內文都是選填。但一篇日記至少要有標題、內文、心情、照片其中一項；全部空白就按儲存時，在標題框下方提示 `Write something first`，不儲存。
 - 在標題按 Enter 跳到內文，不換行。
 - 心情選擇區：日期下方一塊淡強調色底的區塊，標題 `How was your day?`，五個 52px 圓臉 + 標籤。點一下選取，再點一次取消。
@@ -131,7 +136,7 @@
   - 照片以 4 格正方形縮圖顯示，每張右上角有移除（X）按鈕。
   - 加入時就壓縮成 `blob` 與 `thumb`（規格見資料模型），依 EXIF 轉正。
   - 新加入或移除的照片在按 `Save` 時才寫進資料庫；放棄變更時不留下任何照片。
-- 草稿包含日期、心情、標題、內文，不包含照片（照片太大不放 `localStorage`）。
+- 草稿包含日期、心情、標題、內文、標籤，不包含照片（照片太大不放 `localStorage`）。
 - 頂部列：左側關閉（X）、標題 `New entry` / `Edit entry`、右側 `Save`。
 - 自動儲存草稿：輸入時把目前內容存到 `localStorage`（新增用 `draft:new`，編輯用 `draft:<id>`）。重新打開同一個新增 / 編輯頁時自動帶回草稿。儲存或放棄後清掉草稿。
 - 按關閉時，若有未儲存的變更，跳出確認 `Discard changes?`（`Discard` / `Keep editing`）。
@@ -149,13 +154,14 @@
 - 今天：日號用強調色粗體；如果還沒寫，中空圓也用強調色。
 - 點有日記的日期：選取那天，格子下方列出當天各篇（心情圓臉 + 標題；沒有標題的用內文第一行，兩者都沒有的顯示 `Untitled`），點一篇進入檢視頁；列表標題右側有 `Add` 按鈕可在那天新增。
 - 點沒有日記的日期：直接進入新增，日期預設為那天。
+- 垃圾桶裡的日記不算。
 
 **檢視頁**
 
 - 頂部列：左側返回、右側編輯與刪除圖示按鈕。
-- 完整日期（如 `Friday, November 27, 2026`）、心情（圓臉 + 標籤）、標題、內文（保留換行）、照片拼貼。
+- 完整日期（如 `Friday, November 27, 2026`）、心情（圓臉 + 標籤）、標題、內文（保留換行）、標籤（點一下進搜尋頁並篩選該標籤）、照片拼貼。
 - 全螢幕看照片：深色背景、照片完整顯示（不裁切）；左右箭頭、鍵盤左右鍵或左右滑動切換；顯示 `1 / 3`；右上角 X 或 Esc 關閉。
-- 刪除：跳出確認 `Delete this entry?`（`Delete` / `Cancel`），確認後連同照片一起刪除，回到時間軸。
+- 刪除：跳出確認 `Move this entry to Trash?`（`Delete` / `Cancel`），確認後移到垃圾桶，回到時間軸。
 
 **設定（Settings）**
 
@@ -170,13 +176,14 @@
   - 所有備份 / 還原的結果都用「備份回饋視窗」顯示。
   - `Back up to Google Drive`、`Restore from Google Drive` 兩個按鈕，見「Google Drive 備份」。
   - 上次備份時間與提醒延後時間存在 `localStorage`（`lastBackupAt`、`backupReminderSnoozedUntil`）。清除瀏覽器資料時這兩個值也會一起清掉，之後會顯示 `Never backed up`。
+- **Trash**：連到垃圾桶的按鈕 `Trash (N)`，N 是垃圾桶裡的篇數。
 - **Storage**：顯示目前佔用空間（`navigator.storage.estimate()`，例如 `1.2 MB used`）。
 - **App**：瀏覽器支援安裝且還沒安裝時，顯示 `Install app` 按鈕（`beforeinstallprompt`）；顯示版本號。
 
 ### 匯出 / 匯入
 
-- 匯出：`.zip` 內含：
-  - `entries.json`：`{ app: "where-is-my-day", format: 1, exportedAt, entries: Entry[], photos: PhotoMeta[] }`，`PhotoMeta` 為 Photo 去掉 `blob` / `thumb` 的欄位。
+- 匯出：`.zip` 內含（垃圾桶裡的日記和它們的照片不放進備份）：
+  - `entries.json`：`{ app: "where-is-my-day", format: 1, appVersion, exportedAt, entries: Entry[], photos: PhotoMeta[] }`，`PhotoMeta` 為 Photo 去掉 `blob` / `thumb` 的欄位。
   - `photos/<id>.jpg`（壓縮後的圖）與 `photos/thumbs/<id>.jpg`（縮圖），照片為原檔，不轉 base64。
 - 解壓縮程式（JSZip）和主程式打包在同一個檔案，不分開動態載入：每次部署檔名都會改變，更新前開著的舊視窗會找不到分開的檔案。
 - `This file isn't a Where Is My Day backup.` 只用在檔案本身有問題時（不是 zip、格式不符、缺照片）；其他錯誤顯示 `Something went wrong. Try again.`
@@ -185,6 +192,41 @@
   - 同 `id` 已存在：匯入的 `updatedAt` 較新才覆蓋（連同照片整組換掉），否則略過。
   - 單篇超過 4 張照片時保留前 4 張，結果訊息加上 `Some entries had more than 4 photos; kept the first 4.`
   - 缺少 `entries.json`、`app` 不符或格式錯誤時整個不匯入。
+  - 匯入的日記在這台裝置的垃圾桶裡時，把它移出垃圾桶（備份較新就用備份內容，否則保留本機內容），算在新增。
+- 備份格式版本（`format`，目前 `1`）：
+  - 新版 app 永遠讀得到舊格式；改格式時要能把舊資料轉成新的，使用者不需要更新舊備份。
+  - 只是多了選填欄位（例如 `tags`）時版本號不變；舊備份沒有 `tags` 視為空陣列。
+  - 不相容的改動才把版本號加 1。
+  - 讀到比自己新的版本：不匯入，顯示 `This backup was made by a newer version of the app. Update the app and try again.`，附 `Reload` 按鈕（先檢查更新再重新整理）。
+  - 備份成功時另外記錄用的版本（`localStorage` 的 `lastBackupFormat`，沒有記錄當作 `1`），版本號提高後時間軸會提醒重新備份。
+  - `src/data/__fixtures__/` 保留每個格式版本的範例備份，測試確認都還讀得到。
+
+### 垃圾桶
+
+- 刪除的日記移到垃圾桶（記錄 `deletedAt`，照片保留），不出現在時間軸、月曆、搜尋、標籤建議與備份裡。
+- 垃圾桶裡超過 30 天的日記自動永久刪除（app 啟動時與打開垃圾桶時檢查）。
+- 垃圾桶頁面：頂部返回、標題 `Trash`、右側 `Empty trash`；說明 `Entries are deleted permanently after 30 days.`
+  - 依刪除時間新到舊列出：日記日期、標題（沒有標題用內文第一行，再沒有顯示 `Untitled`）、`Deleted today` / `yesterday` / `N days ago`。
+  - 每篇有 `Restore`（放回原本的日期）與 `Delete forever`（先確認 `Delete forever?`）。
+  - `Empty trash` 先確認 `Empty trash?`，再全部永久刪除。
+  - 空的時候顯示 `Trash is empty`。
+
+### 標籤
+
+- 編輯頁內文下方一欄 `Add a tag`：輸入後按 Enter 或逗號（半形、全形、頓號都可以）新增，離開欄位時也會新增；中文輸入法選字中的 Enter 不算。已加的標籤顯示成 `#travel`，按 × 移除。
+- 輸入時在下方列出用過且符合的標籤（最多 8 個），點一下加入。
+- 規則：去掉開頭的 `#` 與前後空白，最多 20 字；不分大小寫視為同一個（沿用已經用過的寫法）；每篇最多 10 個。
+
+### 搜尋
+
+- 頂部：返回、搜尋框（`Search your diary`）；有任何條件時顯示 `Clear`。
+- 搜尋框邊打邊找：標題、內文、標籤，不分大小寫（開頭的 `#` 會忽略）。
+- 篩選：
+  - 心情：五個圓臉，加上 `No mood`。
+  - 標籤：列出用過的所有標籤。
+- 同一類可多選（符合任一個即可），不同類（關鍵字、心情、標籤）要同時符合。
+- 結果用和時間軸相同的卡片，依月份分組。沒有任何條件時顯示 `Type to search, or pick a mood or tag.`；沒有結果顯示 `No entries found`。
+- 條件存在網址裡，進日記再返回時保留。
 
 ### PWA
 
@@ -294,10 +336,12 @@
 
 範圍：A1–A4、B1–B3、C1–C2、D1、E1（編號見 `plan.md`），程式都已完成並測試過。
 
+第二批：A6 標籤、A8 垃圾桶、B4 搜尋、B5 篩選（尚未實作）。
+
 部署設定已完成，網址見「部署與安裝」。
 
 ### 先不做的
 
 - 中文介面：字串已集中在 `src/strings.ts`，之後再加。
-- 標籤、搜尋、Markdown、統計、雲端同步、App 鎖、提醒通知：見 `plan.md`。
+- Markdown、統計、雲端同步、App 鎖、提醒通知：見 `plan.md`。
 - iOS：不在目標內（PWA 在 iOS Safari 大致可跑，但不測）。
