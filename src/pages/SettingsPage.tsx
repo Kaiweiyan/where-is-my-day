@@ -1,7 +1,10 @@
-import { CloudDownload, CloudUpload, Download, TriangleAlert, Upload } from 'lucide-react';
+import { useLiveQuery } from 'dexie-react-hooks';
+import { CloudDownload, CloudUpload, Download, Trash2, TriangleAlert, Upload } from 'lucide-react';
+import { Link } from 'react-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { BackupDialog } from '../components/BackupDialog';
 import { ThemePicker } from '../components/ThemePicker';
+import { listTrash } from '../data/entries';
 import { daysSince, useBackupStatus } from '../lib/backupStatus';
 import { formatBytes, formatDateTime } from '../lib/format';
 import { driveBackupAvailable, loadGoogleSignIn } from '../lib/googleAuth';
@@ -22,6 +25,7 @@ export function SettingsPage() {
   const { lastBackupAt } = useBackupStatus();
   const [usage, setUsage] = useState<number | null | undefined>(undefined);
   const canInstall = useCanInstall();
+  const trashCount = useLiveQuery(async () => (await listTrash()).length);
   const showDrive = driveBackupAvailable();
 
   const [usageCheck, setUsageCheck] = useState(0);
@@ -136,6 +140,16 @@ export function SettingsPage() {
             })}
           </section>
         )}
+      </section>
+
+      <section className="card settings-section" aria-labelledby="trash-title">
+        <h2 id="trash-title">{t.trash}</h2>
+        <div className="settings-actions">
+          <Link className="btn" to="/trash">
+            <Trash2 size={18} aria-hidden="true" />
+            {t.trashCount(trashCount ?? 0)}
+          </Link>
+        </div>
       </section>
 
       <section className="card settings-section" aria-labelledby="storage-title">

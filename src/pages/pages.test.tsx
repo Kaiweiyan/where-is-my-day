@@ -128,7 +128,7 @@ describe('entry page', () => {
     expect(await getEntry(id)).toBeDefined();
 
     await user.click(screen.getByRole('button', { name: 'Delete' }));
-    const dialog = screen.getByRole('alertdialog', { name: 'Delete this entry?' });
+    const dialog = screen.getByRole('alertdialog', { name: 'Move this entry to Trash?' });
     await user.click(dialog.querySelector('.btn-primary')!);
     await waitFor(() => expect(router.state.location.pathname).toBe('/'));
     expect(await getEntry(id)).toBeUndefined();

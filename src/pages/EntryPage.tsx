@@ -7,7 +7,7 @@ import { MoodFace } from '../components/MoodFace';
 import { PhotoCollage } from '../components/PhotoCollage';
 import { PhotoViewer } from '../components/PhotoViewer';
 import { MOOD_BY_KEY } from '../data/moods';
-import { deleteEntry, getEntry, getPhotos } from '../data/entries';
+import { getEntry, getPhotos, moveToTrash } from '../data/entries';
 import { formatFullDate } from '../lib/dates';
 import { clearDraft, draftKey } from '../lib/drafts';
 import { useLeave } from '../lib/useLeave';
@@ -35,7 +35,7 @@ export function EntryPage() {
 
   const onDelete = async () => {
     setDeleting(true);
-    await deleteEntry(entry.id);
+    await moveToTrash(entry.id);
     clearDraft(draftKey(entry.id));
     navigate('/', { replace: true });
   };
@@ -85,7 +85,7 @@ export function EntryPage() {
 
       <ConfirmDialog
         open={confirming}
-        title={t.deleteThisEntry}
+        title={t.moveToTrashQuestion}
         confirmLabel={t.delete}
         cancelLabel={t.cancel}
         onConfirm={onDelete}

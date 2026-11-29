@@ -12,6 +12,7 @@ import {
   type DriveBackup,
 } from '../data/drive';
 import { t } from '../strings';
+import { isLive } from '../data/entries';
 import { recordBackup } from './backupStatus';
 import { todayISO } from './dates';
 import { downloadFile } from './download';
@@ -39,8 +40,9 @@ function errorMessage(e: unknown): string {
 }
 
 async function backupSummary(bytes: number): Promise<string> {
-  const [entries, photos] = await Promise.all([db.entries.count(), db.photos.count()]);
-  return t.backupSummary(entries, photos, formatBytes(bytes));
+  const entries = await db.entries.filter(isLive).toArray();
+  const photos = entries.reduce((n, e) => n + e.photoIds.length, 0);
+  return t.backupSummary(entries.length, photos, formatBytes(bytes));
 }
 
 const percent = (fraction: number) => Math.round(fraction * 100);

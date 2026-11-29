@@ -134,7 +134,7 @@ describe('viewing photos', () => {
     expect(id).toBeTruthy();
   });
 
-  it('deleting an entry deletes its photos', async () => {
+  it('trashing an entry keeps its photos', async () => {
     const user = userEvent.setup();
     const id = await createEntry({ date: '2026-11-27', title: 'Bye', content: '' }, [photo('a')]);
     renderAt('/', `/entry/${id}`);
@@ -142,6 +142,7 @@ describe('viewing photos', () => {
     await user.click(
       within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Delete' }),
     );
-    await waitFor(async () => expect(await db.photos.count()).toBe(0));
+    await waitFor(async () => expect((await db.entries.get(id))!.deletedAt).toBeTruthy());
+    expect(await db.photos.count()).toBe(1);
   });
 });

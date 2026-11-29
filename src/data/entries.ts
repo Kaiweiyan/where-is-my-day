@@ -4,6 +4,7 @@ import { db, type Entry, type Mood, type Photo } from './db';
 
 export const TITLE_MAX = 80;
 export const PHOTOS_MAX = 4;
+export const TRASH_DAYS = 30;
 
 export interface EntryInput {
   date: string;
@@ -92,7 +93,7 @@ export async function updateEntry(
 ): Promise<void> {
   await db.transaction('rw', db.entries, db.photos, async () => {
     const current = await db.entries.get(id);
-    if (!current) throw new Error(`Entry ${id} not found`);
+    if (!current || current.deletedAt) throw new Error(`Entry ${id} not found`);
     const photoIds = photos ? photos.map((p) => p.id) : current.photoIds;
     if (isEmptyInput({ ...input, photoIds })) throw new EmptyEntryError();
     const changes = { ...normalizeInput({ ...input, photoIds }), updatedAt: Date.now() };
@@ -107,7 +108,38 @@ export async function getPhotos(entry: Pick<Entry, 'photoIds'>): Promise<Photo[]
   return photos.filter((p): p is Photo => !!p);
 }
 
-/** Deletes the entry together with its photos. */
+export const isLive = (e: Entry) => !e.deletedAt;
+
+/** Moves an entry to the trash; its photos are kept until it is deleted for good. */
+export async function moveToTrash(id: string, now = Date.now()): Promise<void> {
+  await db.entries.update(id, { deletedAt: now });
+}
+
+export async function restoreFromTrash(id: string): Promise<void> {
+  await db.entries.update(id, { deletedAt: undefined });
+}
+
+/** Trashed entries, most recently deleted first. */
+export async function listTrash(): Promise<Entry[]> {
+  const trashed = await db.entries.filter((e) => !!e.deletedAt).toArray();
+  return trashed.sort((a, b) => b.deletedAt! - a.deletedAt!);
+}
+
+async function deleteForGood(entries: Entry[]): Promise<void> {
+  await Promise.all(entries.map((e) => deleteEntry(e.id)));
+}
+
+export async function emptyTrash(): Promise<void> {
+  await deleteForGood(await listTrash());
+}
+
+/** Permanently removes entries that have been in the trash for more than TRASH_DAYS. */
+export async function purgeTrash(now = Date.now()): Promise<void> {
+  const cutoff = now - TRASH_DAYS * 24 * 60 * 60 * 1000;
+  await deleteForGood((await listTrash()).filter((e) => e.deletedAt! < cutoff));
+}
+
+/** Permanently deletes the entry together with its photos. */
 export async function deleteEntry(id: string): Promise<void> {
   await db.transaction('rw', db.entries, db.photos, async () => {
     await db.photos.where('entryId').equals(id).delete();
@@ -115,13 +147,15 @@ export async function deleteEntry(id: string): Promise<void> {
   });
 }
 
+/** A live entry; trashed ones count as gone. */
 export async function getEntry(id: string): Promise<Entry | undefined> {
-  return db.entries.get(id);
+  const e = await db.entries.get(id);
+  return e && isLive(e) ? e : undefined;
 }
 
 /** Newest first: by date, then by createdAt within the same day. */
 export async function listEntries(): Promise<Entry[]> {
-  return db.entries.orderBy('[date+createdAt]').reverse().toArray();
+  return db.entries.orderBy('[date+createdAt]').reverse().filter(isLive).toArray();
 }
 
 /** Entries with `from <= date <= to` (ISO dates), newest first like the timeline. */
@@ -130,6 +164,7 @@ export async function listEntriesBetween(from: string, to: string): Promise<Entr
     .where('[date+createdAt]')
     .between([from, Dexie.minKey], [to, Dexie.maxKey])
     .reverse()
+    .filter(isLive)
     .toArray();
 }
 

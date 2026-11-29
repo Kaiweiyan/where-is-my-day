@@ -12,6 +12,8 @@ export interface Entry {
   photoIds: string[];
   createdAt: number;
   updatedAt: number;
+  /** when it was moved to the trash; absent for live entries */
+  deletedAt?: number;
 }
 
 export interface Photo {

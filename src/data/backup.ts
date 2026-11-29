@@ -6,7 +6,7 @@
 import JSZip from 'jszip';
 import { isISODate } from '../lib/dates';
 import { db, type Entry, type Photo } from './db';
-import { PHOTOS_MAX } from './entries';
+import { isLive, PHOTOS_MAX } from './entries';
 import { isMood } from './moods';
 
 const APP = 'where-is-my-day';
@@ -61,7 +61,13 @@ async function toBytes(blob: Blob): Promise<Uint8Array> {
 }
 
 export async function exportBackup(now = new Date()): Promise<Blob> {
-  const [entries, photos] = await Promise.all([db.entries.toArray(), db.photos.toArray()]);
+  // The trash is not part of a backup.
+  const [entries, allPhotos] = await Promise.all([
+    db.entries.filter(isLive).toArray(),
+    db.photos.toArray(),
+  ]);
+  const ids = new Set(entries.map((e) => e.id));
+  const photos = allPhotos.filter((p) => ids.has(p.entryId));
   const zip = new JSZip();
   const manifest: Manifest = {
     app: APP,
@@ -134,7 +140,8 @@ async function readManifest(zip: JSZip): Promise<Manifest> {
 
 /**
  * Merges a backup into this device: new entries are added, an existing entry is replaced
- * (with its photos) only when the backup's copy is newer. Nothing is deleted otherwise.
+ * (with its photos) only when the backup's copy is newer. An entry that is in the trash here
+ * comes back out of it. Nothing is deleted otherwise.
  * An invalid file imports nothing.
  */
 export async function importBackup(data: ArrayBuffer | Uint8Array): Promise<ImportResult> {
@@ -150,16 +157,20 @@ export async function importBackup(data: ArrayBuffer | Uint8Array): Promise<Impo
   // Decide and read everything first: an IndexedDB transaction can't wait on zip reads.
   const existing = new Map(
     (await db.entries.bulkGet(manifest.entries.map((e) => e.id))).flatMap((e) =>
-      e ? [[e.id, e.updatedAt] as const] : [],
+      e ? [[e.id, e] as const] : [],
     ),
   );
+  const untrash: string[] = [];
   const result: ImportResult = { added: 0, updated: 0, skipped: 0, trimmedPhotos: false };
   const writes: { entry: Entry; photos: Photo[]; replace: boolean }[] = [];
 
   for (const raw of manifest.entries) {
     const current = existing.get(raw.id);
-    if (current !== undefined && current >= raw.updatedAt) {
-      result.skipped++;
+    if (current && current.updatedAt >= raw.updatedAt) {
+      if (current.deletedAt) {
+        untrash.push(raw.id); // keep this device's (newer or same) content
+        result.added++;
+      } else result.skipped++;
       continue;
     }
     if (raw.photoIds.length > PHOTOS_MAX) result.trimmedPhotos = true;
@@ -178,12 +189,14 @@ export async function importBackup(data: ArrayBuffer | Uint8Array): Promise<Impo
       });
     }
     const entry: Entry = { ...raw, mood: raw.mood ?? undefined, photoIds };
-    writes.push({ entry, photos, replace: current !== undefined });
-    if (current !== undefined) result.updated++;
+    delete entry.deletedAt;
+    writes.push({ entry, photos, replace: !!current });
+    if (current && !current.deletedAt) result.updated++;
     else result.added++;
   }
 
   await db.transaction('rw', db.entries, db.photos, async () => {
+    for (const id of untrash) await db.entries.update(id, { deletedAt: undefined });
     for (const w of writes) {
       if (w.replace) await db.photos.where('entryId').equals(w.entry.id).delete();
       await db.entries.put(w.entry);

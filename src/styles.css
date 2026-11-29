@@ -1329,3 +1329,35 @@ button.collage-cell:focus-visible {
     animation: none;
   }
 }
+
+/* Trash */
+.trash-note {
+  margin: 0 0 12px;
+  color: var(--sub);
+  font-size: 14px;
+}
+
+.trash-date,
+.trash-when {
+  margin: 0;
+  color: var(--sub);
+  font-size: 13px;
+}
+
+.trash-label {
+  margin: 2px 0;
+  font-size: 17px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.trash-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.btn-danger {
+  color: var(--danger);
+}
