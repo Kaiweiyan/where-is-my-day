@@ -1405,6 +1405,13 @@ button.collage-cell:focus-visible {
   width: auto;
   min-width: 110px;
   padding: 4px 0;
+  border-bottom: 1px dashed var(--line);
+}
+
+/* same paper look as title and body; the underline darkens on focus */
+.tag-field .tag-input:focus-visible {
+  border-bottom-color: var(--acc);
+  outline: none;
 }
 
 .tag-suggestions {
