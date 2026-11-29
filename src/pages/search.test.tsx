@@ -1,12 +1,15 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createEntry, moveToTrash } from '../data/entries';
 import { renderAt, withFreshApp } from '../test/app';
 
 withFreshApp();
 
 beforeEach(async () => {
+  // distinct createdAt values: entries made in the same millisecond have no defined order
+  let clock = Date.UTC(2026, 10, 29);
+  const now = vi.spyOn(Date, 'now').mockImplementation(() => (clock += 1000));
   const add = (title: string, extra: object) =>
     createEntry({ date: '2026-11-29', title, content: '', ...extra });
   await add('Café visit', { mood: 'good', tags: ['Travel'] });
@@ -14,6 +17,7 @@ beforeEach(async () => {
   await add('Quiet day', { content: 'nothing special' });
   await add('Big trip', { mood: 'rad', tags: ['Travel'] });
   await moveToTrash(await add('Trashed travel', { mood: 'rad', tags: ['Travel'] }));
+  now.mockRestore();
 });
 
 const titles = () => screen.queryAllByRole('heading', { level: 3 }).map((h) => h.textContent);
