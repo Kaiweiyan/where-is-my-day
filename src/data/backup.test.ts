@@ -1,8 +1,15 @@
 // @vitest-environment node
 // Node's Blob survives IndexedDB cloning (jsdom's doesn't), so photo bytes can be checked.
+import { readFileSync } from 'node:fs';
 import JSZip from 'jszip';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { exportBackup, importBackup, InvalidBackupError } from './backup';
+import {
+  BACKUP_FORMAT,
+  exportBackup,
+  importBackup,
+  InvalidBackupError,
+  NewerBackupError,
+} from './backup';
 import { db, type Entry } from './db';
 import { createEntry, getEntry, type PhotoData } from './entries';
 
@@ -131,6 +138,39 @@ describe('import', () => {
       await make({ 'entries.json': JSON.stringify({ ...good, entries: [entry] }) }),
     ];
     for (const c of cases) await expect(importBackup(c)).rejects.toBeInstanceOf(InvalidBackupError);
+    expect(await db.entries.count()).toBe(0);
+  });
+});
+
+describe('format versions', () => {
+  it('still reads the format-1 sample backup', async () => {
+    const data = readFileSync(new URL('./__fixtures__/backup-format1.zip', import.meta.url));
+    const result = await importBackup(new Uint8Array(data));
+    expect(result).toMatchObject({ added: 2, updated: 0, skipped: 0 });
+    expect(await getEntry('fixture-entry')).toMatchObject({
+      title: 'From format 1',
+      content: '第一版備份\nsecond line',
+      mood: 'good',
+      photoIds: ['fixture-photo'],
+    });
+    expect(await db.photos.count()).toBe(1);
+  });
+
+  it('records the app version and current format', async () => {
+    const zip = await JSZip.loadAsync(await bytes(await exportBackup()));
+    const manifest = JSON.parse(await zip.file('entries.json')!.async('string'));
+    expect(manifest.format).toBe(BACKUP_FORMAT);
+    expect(manifest.appVersion).toMatch(/^\d+\.\d+\.\d+$/);
+  });
+
+  it('reports a newer format as newer, even if its contents look unfamiliar', async () => {
+    const zip = new JSZip();
+    zip.file(
+      'entries.json',
+      JSON.stringify({ app: 'where-is-my-day', format: BACKUP_FORMAT + 1, entries: 'whatever' }),
+    );
+    const data = await zip.generateAsync({ type: 'uint8array' });
+    await expect(importBackup(data)).rejects.toBeInstanceOf(NewerBackupError);
     expect(await db.entries.count()).toBe(0);
   });
 });

@@ -1,5 +1,6 @@
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import JSZip from 'jszip';
 import { describe, expect, it, vi } from 'vitest';
 import { exportBackup } from '../data/backup';
 import { db } from '../data/db';
@@ -73,6 +74,24 @@ describe('theme', () => {
     await user.click(within(light).getByRole('radio', { name: 'Linen' }));
     expect(localStorage.getItem('systemLightTheme')).toBe('c');
     expect(document.documentElement.dataset.theme).toBe('c'); // jsdom reports light mode
+  });
+});
+
+describe('newer backups', () => {
+  it('asks to update the app instead of calling the file broken', async () => {
+    const user = userEvent.setup();
+    const zip = new JSZip();
+    zip.file('entries.json', JSON.stringify({ app: 'where-is-my-day', format: 99 }));
+    const file = await zipFile(new Blob([await zip.generateAsync({ type: 'arraybuffer' })]));
+    renderAt('/settings');
+    await user.upload(
+      await screen.findByLabelText('Restore from file', { selector: 'input' }),
+      file,
+    );
+    const failed = await screen.findByRole('alertdialog', { name: 'Restore failed' });
+    expect(failed).toHaveTextContent('made by a newer version of the app');
+    expect(within(failed).getByRole('button', { name: 'Reload' })).toBeInTheDocument();
+    expect(within(failed).queryByRole('button', { name: 'Try again' })).toBeNull();
   });
 });
 

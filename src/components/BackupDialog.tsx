@@ -4,6 +4,16 @@ import { useNavigate } from 'react-router';
 import type { DialogState } from '../lib/useBackupFlow';
 import { t } from '../strings';
 
+/** Fetch a newer service worker if there is one, then reload onto it. */
+async function reloadApp() {
+  try {
+    await (await navigator.serviceWorker?.getRegistration())?.update();
+  } catch {
+    // offline: a plain reload is still the best we can do
+  }
+  window.location.reload();
+}
+
 /** Centered dialog for backup / restore progress and results. */
 export function BackupDialog({ state, onClose }: { state: DialogState; onClose: () => void }) {
   const titleId = useId();
@@ -121,6 +131,11 @@ export function BackupDialog({ state, onClose }: { state: DialogState; onClose: 
               <button type="button" className="btn" onClick={onClose}>
                 {t.close}
               </button>
+              {state.reload && (
+                <button type="button" className="btn btn-primary" onClick={reloadApp} autoFocus>
+                  {t.reload}
+                </button>
+              )}
               {state.retry && (
                 <button type="button" className="btn btn-primary" onClick={state.retry} autoFocus>
                   {t.tryAgain}

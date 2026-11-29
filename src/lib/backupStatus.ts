@@ -2,9 +2,11 @@
 // Kept in localStorage: clearing browser data clears these too, which is the honest answer.
 
 import { useSyncExternalStore } from 'react';
+import { BACKUP_FORMAT } from '../data/backup';
 
 const KEY_LAST = 'lastBackupAt';
 const KEY_SNOOZE = 'backupReminderSnoozedUntil';
+const KEY_FORMAT = 'lastBackupFormat';
 
 export const DAY_MS = 24 * 60 * 60 * 1000;
 export const REMIND_AFTER_DAYS = 7;
@@ -12,6 +14,8 @@ export const REMIND_AFTER_DAYS = 7;
 export interface BackupStatus {
   lastBackupAt: number | null;
   snoozedUntil: number | null;
+  /** format of that last backup; null (recorded before this existed) means 1 */
+  lastBackupFormat?: number | null;
 }
 
 function readNum(key: string): number | null {
@@ -35,7 +39,11 @@ let status: BackupStatus = load();
 const listeners = new Set<() => void>();
 
 function load(): BackupStatus {
-  return { lastBackupAt: readNum(KEY_LAST), snoozedUntil: readNum(KEY_SNOOZE) };
+  return {
+    lastBackupAt: readNum(KEY_LAST),
+    snoozedUntil: readNum(KEY_SNOOZE),
+    lastBackupFormat: readNum(KEY_FORMAT),
+  };
 }
 
 function set(next: BackupStatus) {
@@ -45,7 +53,8 @@ function set(next: BackupStatus) {
 
 export function recordBackup(now = Date.now()): void {
   writeNum(KEY_LAST, now);
-  set({ ...status, lastBackupAt: now });
+  writeNum(KEY_FORMAT, BACKUP_FORMAT);
+  set({ ...status, lastBackupAt: now, lastBackupFormat: BACKUP_FORMAT });
 }
 
 export function snoozeReminder(now = Date.now()): void {
@@ -74,12 +83,19 @@ export function daysSince(at: number, now = Date.now()): number {
   return Math.max(0, Math.floor((now - at) / DAY_MS));
 }
 
+/** The last backup was made in an older format than the app writes now. */
+export const isOldFormat = (s: BackupStatus, currentFormat = BACKUP_FORMAT) =>
+  s.lastBackupAt !== null && (s.lastBackupFormat ?? 1) < currentFormat;
+
 export function shouldRemind(
-  { lastBackupAt, snoozedUntil }: BackupStatus,
+  status: BackupStatus,
   entryCount: number,
   now = Date.now(),
+  currentFormat = BACKUP_FORMAT,
 ): boolean {
+  const { lastBackupAt, snoozedUntil } = status;
   if (entryCount === 0) return false;
   if (snoozedUntil !== null && now < snoozedUntil) return false;
-  return lastBackupAt === null || daysSince(lastBackupAt, now) >= REMIND_AFTER_DAYS;
+  if (lastBackupAt === null || isOldFormat(status, currentFormat)) return true;
+  return daysSince(lastBackupAt, now) >= REMIND_AFTER_DAYS;
 }

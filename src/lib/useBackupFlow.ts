@@ -1,7 +1,7 @@
 // Every backup / restore action, reporting through one dialog (spec: 備份回饋視窗).
 
 import { useCallback, useRef, useState } from 'react';
-import { exportBackup, importBackup, InvalidBackupError } from '../data/backup';
+import { exportBackup, importBackup, InvalidBackupError, NewerBackupError } from '../data/backup';
 import { db } from '../data/db';
 import {
   backupFileName,
@@ -24,7 +24,7 @@ export type DialogState =
   | { kind: 'confirm'; title: string; lines: string[]; onConfirm: () => void }
   | { kind: 'success'; title: string; lines: string[]; viewJournal?: boolean }
   | { kind: 'info'; title: string; lines: string[] }
-  | { kind: 'error'; title: string; message: string; retry?: () => void };
+  | { kind: 'error'; title: string; message: string; retry?: () => void; reload?: boolean };
 
 function errorMessage(e: unknown): string {
   if (e instanceof SignInCancelledError) return t.driveCancelled;
@@ -33,6 +33,7 @@ function errorMessage(e: unknown): string {
     return t.driveFailed;
   }
   if (e instanceof InvalidBackupError) return t.importInvalid;
+  if (e instanceof NewerBackupError) return t.importNewer;
   console.error(e);
   return t.somethingWrong;
 }
@@ -67,11 +68,14 @@ export function useBackupFlow({ onRestored }: { onRestored?: () => void } = {}) 
       try {
         await work(show, alive);
       } catch (e) {
+        const newer = e instanceof NewerBackupError;
         show({
           kind: 'error',
           title: failedTitle,
           message: errorMessage(e),
-          retry: e instanceof InvalidBackupError ? undefined : retry,
+          // retrying the same file can't help in either case
+          retry: newer || e instanceof InvalidBackupError ? undefined : retry,
+          reload: newer,
         });
       }
     },

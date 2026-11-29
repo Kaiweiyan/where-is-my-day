@@ -10,13 +10,19 @@ import { PHOTOS_MAX } from './entries';
 import { isMood } from './moods';
 
 const APP = 'where-is-my-day';
-const FORMAT = 1;
+
+/**
+ * Backup format version (spec: 匯出 / 匯入 → 備份格式版本). Adding optional fields keeps the
+ * number; only incompatible changes raise it, and then older formats must be upgraded here.
+ */
+export const BACKUP_FORMAT = 1;
 
 type PhotoMeta = Omit<Photo, 'blob' | 'thumb'>;
 
 interface Manifest {
   app: typeof APP;
-  format: typeof FORMAT;
+  format: number;
+  appVersion?: string;
   exportedAt: string;
   entries: Entry[];
   photos: PhotoMeta[];
@@ -36,6 +42,13 @@ export class InvalidBackupError extends Error {
   }
 }
 
+/** The backup was made by a newer app than this one. */
+export class NewerBackupError extends Error {
+  constructor(format: number) {
+    super(`Backup format ${format} is newer than ${BACKUP_FORMAT}`);
+  }
+}
+
 const photoPath = (id: string) => `photos/${id}.jpg`;
 const thumbPath = (id: string) => `photos/thumbs/${id}.jpg`;
 
@@ -52,7 +65,8 @@ export async function exportBackup(now = new Date()): Promise<Blob> {
   const zip = new JSZip();
   const manifest: Manifest = {
     app: APP,
-    format: FORMAT,
+    format: BACKUP_FORMAT,
+    appVersion: __APP_VERSION__,
     exportedAt: now.toISOString(),
     entries,
     photos: photos.map(({ blob, thumb, ...meta }) => meta),
@@ -107,7 +121,10 @@ async function readManifest(zip: JSZip): Promise<Manifest> {
     throw new InvalidBackupError('entries.json is not JSON');
   }
   if (m?.app !== APP) throw new InvalidBackupError('not from this app');
-  if (m.format !== FORMAT) throw new InvalidBackupError(`unknown format ${String(m.format)}`);
+  if (typeof m.format !== 'number' || !Number.isInteger(m.format) || m.format < 1)
+    throw new InvalidBackupError(`unknown format ${String(m.format)}`);
+  // Check this before the contents: a newer format may not pass today's validation.
+  if (m.format > BACKUP_FORMAT) throw new NewerBackupError(m.format);
   if (!Array.isArray(m.entries) || !m.entries.every(isEntry))
     throw new InvalidBackupError('bad entries');
   if (!Array.isArray(m.photos) || !m.photos.every(isPhotoMeta))

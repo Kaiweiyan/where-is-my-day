@@ -20,6 +20,14 @@ describe('shouldRemind', () => {
     expect(shouldRemind(s, 1, now)).toBe(false);
     expect(shouldRemind(s, 1, now + 1000)).toBe(true);
   });
+  it('reminds when the last backup used an older format, however recent', () => {
+    const s = { lastBackupAt: now, snoozedUntil: null, lastBackupFormat: 1 };
+    expect(shouldRemind(s, 1, now, 1)).toBe(false);
+    expect(shouldRemind(s, 1, now, 2)).toBe(true);
+    // recorded before formats were tracked counts as format 1
+    expect(shouldRemind({ lastBackupAt: now, snoozedUntil: null }, 1, now, 2)).toBe(true);
+  });
+
   it('counts whole days', () => {
     expect(daysSince(now - DAY_MS + 1, now)).toBe(0);
     expect(daysSince(now - 3 * DAY_MS, now)).toBe(3);

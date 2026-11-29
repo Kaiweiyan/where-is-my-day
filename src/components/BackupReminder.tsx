@@ -1,5 +1,11 @@
 import { CloudAlert } from 'lucide-react';
-import { daysSince, shouldRemind, snoozeReminder, useBackupStatus } from '../lib/backupStatus';
+import {
+  daysSince,
+  isOldFormat,
+  shouldRemind,
+  snoozeReminder,
+  useBackupStatus,
+} from '../lib/backupStatus';
 import { useBackupFlow } from '../lib/useBackupFlow';
 import { t } from '../strings';
 import { BackupDialog } from './BackupDialog';
@@ -13,7 +19,9 @@ export function BackupReminder({ entryCount }: { entryCount: number }) {
   const body =
     status.lastBackupAt === null
       ? t.reminderNever
-      : t.reminderStale(daysSince(status.lastBackupAt));
+      : isOldFormat(status)
+        ? t.reminderOldFormat
+        : t.reminderStale(daysSince(status.lastBackupAt));
 
   // The dialog stays mounted: it reports success after the reminder itself has gone.
   return (

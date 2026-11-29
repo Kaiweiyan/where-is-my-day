@@ -70,6 +70,9 @@ export const t = {
   reminderStale: (days: number) => `Your last backup was ${days} days ago.`,
   backUpNow: 'Back up now',
   later: 'Later',
+  reminderOldFormat: 'The app has been updated. Back up again.',
+  importNewer: 'This backup was made by a newer version of the app. Update the app and try again.',
+  reload: 'Reload',
   backUpToDrive: 'Back up to Google Drive',
   restoreFromDrive: 'Restore from Google Drive',
 
