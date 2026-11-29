@@ -8,7 +8,7 @@ const UPLOAD = 'https://www.googleapis.com/upload/drive/v3';
 const FOLDER_MIME = 'application/vnd.google-apps.folder';
 
 export const DRIVE_FOLDER = 'Where Is My Day backups';
-export const DRIVE_KEEP = 10;
+export const DRIVE_KEEP = 5;
 
 export interface DriveBackup {
   id: string;

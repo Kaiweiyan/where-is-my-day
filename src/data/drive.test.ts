@@ -113,14 +113,15 @@ describe('Drive backup', () => {
     expect(drive.calls.some((c) => c.method === 'PUT')).toBe(true);
   });
 
-  it('reuses the folder and keeps only the newest 10 backups', async () => {
+  it('reuses the folder and keeps only the newest 5 backups', async () => {
+    // 10 already there, e.g. from when the limit was higher: all but 5 go
     const drive = fakeDrive({ folder: true, files: 10 });
     await uploadDriveBackup('tok', new Blob(['zip']), 'b.zip');
     expect(
       drive.calls.some((c) => c.method === 'POST' && c.url.endsWith('/drive/v3/files?fields=id')),
     ).toBe(false);
-    expect(drive.files()).toHaveLength(10);
-    expect(drive.files().some((f) => f.id === 'old0')).toBe(false); // oldest removed
+    expect(drive.files()).toHaveLength(5);
+    expect(drive.files().map((f) => f.id)).toEqual(['old6', 'old7', 'old8', 'old9', 'new']);
     expect(drive.files().some((f) => f.id === 'new')).toBe(true);
   });
 
