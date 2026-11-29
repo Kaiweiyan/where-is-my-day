@@ -86,7 +86,10 @@ describe('calendar', () => {
       content: '\nFirst line\nSecond',
     });
     const router = renderAt('/calendar?month=2026-11');
-    await user.click(await screen.findByRole('button', { name: /^Friday, November 27, 2026/ }));
+    // wait for the count in the name: before the entries load, the day still looks empty
+    await user.click(
+      await screen.findByRole('button', { name: 'Friday, November 27, 2026, 1 entry' }),
+    );
     const list = screen.getByRole('region', { name: 'Friday, November 27, 2026' });
     expect(within(list).getByRole('link', { name: 'Add' })).toHaveAttribute(
       'href',

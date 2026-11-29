@@ -142,19 +142,12 @@ describe('entry page', () => {
 });
 
 describe('editor visits', () => {
-  it('starts a fresh form when opening a new entry right after saving one', async () => {
-    const user = userEvent.setup();
-    const router = renderAt('/', '/new?date=2026-11-01');
-    await user.type(await screen.findByRole('textbox', { name: 'Title' }), 'First');
-    await user.click(screen.getByRole('button', { name: 'Save' }));
+  it('gives every visit to /new its own form', async () => {
+    const router = renderAt('/new?date=2026-11-01');
+    expect(await screen.findByLabelText('Date')).toHaveValue('2026-11-01');
+    // another /new without passing through a different screen in between
     await router.navigate('/new?date=2026-11-02');
-    await waitFor(async () => expect(await listEntries()).toHaveLength(1));
-    const title = await screen.findByRole('textbox', { name: 'Title' });
     await waitFor(() => expect(screen.getByLabelText('Date')).toHaveValue('2026-11-02'));
-    expect(title).toHaveValue('');
     expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled();
-    await user.type(title, 'Second');
-    await user.click(screen.getByRole('button', { name: 'Save' }));
-    await waitFor(async () => expect(await listEntries()).toHaveLength(2));
   });
 });

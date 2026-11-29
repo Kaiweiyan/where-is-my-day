@@ -76,6 +76,6 @@ describe('search', () => {
     await user.click(await screen.findByRole('button', { name: 'Back' }));
     await waitFor(() => expect(router.state.location.pathname).toBe('/search'));
     expect(box()).toHaveValue('散步');
-    expect(titles()).toEqual(['雨天散步']);
+    await waitFor(() => expect(titles()).toEqual(['雨天散步'])); // entries load afterwards
   });
 });

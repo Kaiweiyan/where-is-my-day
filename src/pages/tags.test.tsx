@@ -45,16 +45,18 @@ describe('tag rules', () => {
 describe('tags in the editor', () => {
   it('adds with Enter, commas, and by leaving the field, then saves', async () => {
     const user = userEvent.setup();
-    renderAt('/', '/new?date=2026-11-29');
+    const router = renderAt('/', '/new?date=2026-11-29');
     await user.type(await screen.findByRole('textbox', { name: 'Title' }), 'Tagged');
     await user.type(tagInput(), '#travel{Enter}');
     await user.type(tagInput(), 'food，美食、');
     await user.type(tagInput(), 'Travel{Enter}'); // duplicate, ignored
     await user.type(tagInput(), 'last');
     await user.click(screen.getByRole('button', { name: 'Save' })); // blur adds "last"
-    await waitFor(async () => expect(await listEntries()).toHaveLength(1));
+    await waitFor(() => expect(router.state.location.pathname).toBe('/'));
     expect((await listEntries())[0].tags).toEqual(['travel', 'food', '美食', 'last']);
-    expect(await screen.findByText('#美食')).toBeInTheDocument();
+    // wait for the timeline card itself: the editor has a '#美食' chip too while it is closing
+    const card = (await screen.findByRole('heading', { level: 3, name: 'Tagged' })).closest('a')!;
+    expect(within(card).getByText('#美食')).toBeInTheDocument();
   });
 
   it('ignores Enter while an input method is composing', async () => {
