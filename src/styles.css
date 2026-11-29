@@ -1423,3 +1423,68 @@ button.collage-cell:focus-visible {
 [data-theme='c'] .tag-chip {
   border-radius: 2px;
 }
+
+/* Search */
+.timeline-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.search-input {
+  flex: 1;
+  min-width: 0;
+  height: 40px;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--btn-radius);
+  background: var(--card);
+}
+
+.filter-row {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 2px;
+}
+
+.filter-mood {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 0;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--sub);
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.filter-mood[aria-pressed='true'] {
+  background: color-mix(in srgb, var(--acc) 24%, transparent);
+  box-shadow: inset 0 0 0 2px var(--acc);
+  color: var(--ink);
+}
+
+.filter-tags {
+  margin-top: 10px;
+}
+
+.tag-chip.filter-tag {
+  padding: 5px 12px;
+  cursor: pointer;
+}
+
+.tag-chip.filter-tag[aria-pressed='true'] {
+  background: var(--acc);
+  color: var(--on-acc);
+}
+
+.search-hint {
+  margin: 32px 0;
+  color: var(--sub);
+  text-align: center;
+}

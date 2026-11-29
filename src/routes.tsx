@@ -5,6 +5,7 @@ import { CalendarPage } from './pages/CalendarPage';
 import { EditorPage } from './pages/EditorPage';
 import { EntryPage } from './pages/EntryPage';
 import { NotFound } from './pages/NotFound';
+import { SearchPage } from './pages/SearchPage';
 import { SettingsPage } from './pages/SettingsPage';
 import { TimelinePage } from './pages/TimelinePage';
 import { TrashPage } from './pages/TrashPage';
@@ -25,6 +26,7 @@ export const routes: RouteObject[] = [
       { path: '/entry/:id', element: <EntryPage /> },
       { path: '/entry/:id/edit', element: <EditorPage /> },
       { path: '/trash', element: <TrashPage /> },
+      { path: '/search', element: <SearchPage /> },
       { path: '*', element: <NotFound /> },
     ],
   },
