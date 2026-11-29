@@ -106,7 +106,7 @@
 - 沒有任何日記時顯示空狀態：`Start your first entry`、`Tap + to write about today.`
 - 備份提醒條（在標題下方、日記列表上方），條件全部成立才出現：至少有一篇日記；從沒備份過，或上次備份超過 7 天；沒有被延後。
   - 文字：標題 `Back up your diary`；從沒備份過時 `It's stored only in this browser. Download a backup to keep it safe.`，否則 `Your last backup was N days ago.`
-  - `Back up now`：直接下載備份檔（和設定頁的 `Download backup` 相同），完成後提醒條消失。
+  - `Back up now`：直接下載備份檔（和設定頁的 `Download backup` 相同），完成後提醒條消失，並顯示同樣的成功視窗。
   - `Later`：24 小時內不再出現。
 
 **照片拼貼**（時間軸卡片與檢視頁共用）
@@ -165,7 +165,8 @@
   - 最上方醒目的警告框（警告色底 + 圖示）：`Your diary is stored only in this browser. Clearing browser data or uninstalling the app deletes every entry. Back up regularly.`
   - 上次備份時間：`Last backup: today` / `yesterday` / `3 days ago`，從沒備份過時顯示 `Never backed up`。
   - `Download backup` 按鈕：下載 `where-is-my-day-YYYY-MM-DD.zip`（日記與照片都在這一個檔案裡），並記錄備份時間。
-  - `Restore from file` 按鈕：選 `.zip` 檔匯入，完成後顯示結果，例如 `Added 3, updated 1, skipped 2 older entries.`；檔案不對時顯示 `This file isn't a Where Is My Day backup.`
+  - `Restore from file` 按鈕：選 `.zip` 檔匯入。
+  - 所有備份 / 還原的結果都用「備份回饋視窗」顯示。
   - `Back up to Google Drive`、`Restore from Google Drive` 兩個按鈕，見「Google Drive 備份」。
   - 上次備份時間與提醒延後時間存在 `localStorage`（`lastBackupAt`、`backupReminderSnoozedUntil`）。清除瀏覽器資料時這兩個值也會一起清掉，之後會顯示 `Never backed up`。
 - **Storage**：顯示目前佔用空間（`navigator.storage.estimate()`，例如 `1.2 MB used`）。
@@ -219,11 +220,32 @@
   1. 找雲端硬碟根目錄下名為 `Where Is My Day backups` 的資料夾，沒有就建立。
   2. 上傳和 `Download backup` 相同的 `.zip`，檔名 `where-is-my-day-YYYY-MM-DD-HHmm.zip`（本地時間），用 resumable upload（照片多時檔案可能超過 5 MB）。
   3. 只保留最新 10 份，依建立時間刪掉較舊的。
-  4. 記錄備份時間（和下載備份相同的 `lastBackupAt`），顯示 `Backed up to Google Drive.`
-- `Restore from Google Drive`：登入後在按鈕下方列出資料夾內的備份（新到舊，顯示日期時間與檔案大小），點一份就下載並還原，規則與結果訊息同 `Restore from file`。資料夾裡沒有備份時顯示 `No backups in Google Drive yet.`
-- 錯誤訊息：登入視窗被關掉或拒絕 → `Google sign-in was cancelled.`；其他失敗（離線、Google 回傳錯誤）→ `Couldn't reach Google Drive. Check your connection and try again.`
+  4. 記錄備份時間（和下載備份相同的 `lastBackupAt`）。清理舊備份失敗不算備份失敗。
+- `Restore from Google Drive`：登入後在按鈕下方列出資料夾內的備份（新到舊，顯示日期時間與檔案大小），點一份會先跳出確認，再下載並還原，規則同 `Restore from file`。資料夾裡沒有備份時用視窗顯示 `No backups in Google Drive yet.`
 - 不在背景自動備份：瀏覽器版每次都要使用者按按鈕。時間軸提醒條的 `Back up now` 仍然是下載檔案。
 - Google Cloud 設定（使用者自己的帳號）：啟用 Google Drive API；OAuth 同意畫面為 External、維持 Testing 狀態並把自己加入測試使用者；用戶端類型為網頁應用程式，允許的 JavaScript 來源為 `https://kaiweiyan.github.io` 與 `http://localhost:5173`。Testing 狀態下登入時會看到「Google 尚未驗證這個應用程式」，按「繼續」即可。
+
+### 備份回饋視窗
+
+畫面中央的視窗，讓使用者清楚知道按到了、進行到哪、結果如何。
+
+- **確認**（只用在還原 Google Drive 備份）：標題 `Restore this backup?`，內文顯示備份的日期時間、大小，以及 `Your entries are merged; nothing on this device is deleted.`；按鈕 `Cancel` / `Restore`。
+- **進行中**：標題 `Backing up`、`Restoring` 或 `Google Drive`（讀取清單時）；步驟文字 + 進度條。能算出進度的步驟顯示百分比，其他顯示來回移動的進度條。
+  - 上傳 Drive：`Waiting for Google sign-in…` → `Preparing backup…` → `Uploading… 45%` → `Finishing…`
+  - 還原 Drive：`Waiting for Google sign-in…` → `Downloading… 60%` → `Restoring…`
+  - 下面一行小字 `Keep the app open.`
+  - 不能點外面或按 Esc 關掉；只有等待 Google 登入時有 `Cancel`。
+- **成功**：大的打勾圖示（帶小動畫），手機支援時短震動一下。
+  - 備份到 Drive：`Backed up to Google Drive`，摘要 `3 entries · 5 photos · 1.2 MB`、時間 `Today at 3:30 PM`。
+  - 下載備份：`Backup downloaded`，同樣的摘要，加上檔名 `Saved as where-is-my-day-YYYY-MM-DD.zip`。
+  - 還原（Drive 或檔案）：`Restore complete`，`Added 3 · Updated 1 · Skipped 2`；有單篇超過 4 張照片時加上 `Some entries had more than 4 photos; kept the first 4.`
+  - 按鈕 `Done`；還原時另有 `View journal`（回時間軸）。
+- **失敗**：警告圖示。標題 `Backup failed` 或 `Restore failed`，原因：
+  - 登入視窗被關掉或拒絕：`Google sign-in was cancelled.`
+  - 離線或 Google 回傳錯誤：`Couldn't reach Google Drive. Check your connection and try again.`
+  - 檔案不是本 app 的備份：`This file isn't a Where Is My Day backup.`
+  - 其他：`Something went wrong. Try again.`
+  - 按鈕 `Try again`（重做剛剛的動作；檔案格式錯誤時沒有）和 `Close`。
 
 ### 資料保護
 
