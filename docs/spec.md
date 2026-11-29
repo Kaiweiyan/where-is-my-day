@@ -222,7 +222,7 @@
 - `Back up to Google Drive`：
   1. 找雲端硬碟根目錄下名為 `Where Is My Day backups` 的資料夾，沒有就建立。
   2. 上傳和 `Download backup` 相同的 `.zip`，檔名 `where-is-my-day-YYYY-MM-DD-HHmm.zip`（本地時間），用 resumable upload（照片多時檔案可能超過 5 MB）。
-  3. 只保留最新 10 份，依建立時間刪掉較舊的。
+  3. 只保留最新 5 份，依建立時間刪掉較舊的。
   4. 記錄備份時間（和下載備份相同的 `lastBackupAt`）。清理舊備份失敗不算備份失敗。
 - `Restore from Google Drive`：登入後在按鈕下方列出資料夾內的備份（新到舊，顯示日期時間與檔案大小），點一份會先跳出確認，再下載並還原，規則同 `Restore from file`。資料夾裡沒有備份時用視窗顯示 `No backups in Google Drive yet.`
 - 不在背景自動備份：瀏覽器版每次都要使用者按按鈕。時間軸提醒條的 `Back up now` 仍然是下載檔案。
