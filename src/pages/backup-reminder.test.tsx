@@ -28,6 +28,9 @@ describe('backup reminder on the timeline', () => {
     const bar = await screen.findByRole('region', { name: 'Back up your diary' });
     expect(bar).toHaveTextContent("It's stored only in this browser.");
     await user.click(within(bar).getByRole('button', { name: 'Back up now' }));
+    const done = await screen.findByRole('alertdialog', { name: 'Backup downloaded' });
+    expect(done).toHaveTextContent(/1 entry · 0 photos/);
+    expect(done).toHaveTextContent(`Saved as where-is-my-day-${todayISO()}.zip`);
     await waitFor(() => expect(reminder()).toBeNull());
     expect(downloadFile).toHaveBeenCalledOnce();
     expect(vi.mocked(downloadFile).mock.calls[0][1]).toBe(`where-is-my-day-${todayISO()}.zip`);

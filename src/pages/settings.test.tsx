@@ -34,9 +34,8 @@ describe('settings', () => {
       await screen.findByLabelText('Restore from file', { selector: 'input' }),
       file,
     );
-    expect(await screen.findByRole('status')).toHaveTextContent(
-      'Added 1, updated 0, skipped 0 older entries.',
-    );
+    const done = await screen.findByRole('alertdialog', { name: 'Restore complete' });
+    expect(done).toHaveTextContent('Added 1 · Updated 0 · Skipped 0');
     expect((await db.entries.toArray())[0].title).toBe('From the PC');
   });
 
@@ -47,9 +46,10 @@ describe('settings', () => {
       await screen.findByLabelText('Restore from file', { selector: 'input' }),
       new File(['hello'], 'notes.zip', { type: 'application/zip' }),
     );
-    expect(await screen.findByRole('status')).toHaveTextContent(
-      "This file isn't a Where Is My Day backup.",
-    );
+    const failed = await screen.findByRole('alertdialog', { name: 'Restore failed' });
+    expect(failed).toHaveTextContent("This file isn't a Where Is My Day backup.");
+    // retrying the same bad file can't help
+    expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull();
   });
 });
 

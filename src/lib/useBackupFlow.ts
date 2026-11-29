@@ -1,0 +1,231 @@
+// Every backup / restore action, reporting through one dialog (spec: 備份回饋視窗).
+
+import { useCallback, useRef, useState } from 'react';
+import { exportBackup, importBackup, InvalidBackupError } from '../data/backup';
+import { db } from '../data/db';
+import {
+  backupFileName,
+  downloadDriveBackup,
+  DriveError,
+  listDriveBackups,
+  uploadDriveBackup,
+  type DriveBackup,
+} from '../data/drive';
+import { t } from '../strings';
+import { recordBackup } from './backupStatus';
+import { todayISO } from './dates';
+import { downloadFile } from './download';
+import { formatBytes, formatDateTime, formatTime } from './format';
+import { clearAccessToken, getAccessToken, SignInCancelledError } from './googleAuth';
+
+export type DialogState =
+  | null
+  | { kind: 'progress'; title: string; step: string; percent?: number; onCancel?: () => void }
+  | { kind: 'confirm'; title: string; lines: string[]; onConfirm: () => void }
+  | { kind: 'success'; title: string; lines: string[]; viewJournal?: boolean }
+  | { kind: 'info'; title: string; lines: string[] }
+  | { kind: 'error'; title: string; message: string; retry?: () => void };
+
+function errorMessage(e: unknown): string {
+  if (e instanceof SignInCancelledError) return t.driveCancelled;
+  if (e instanceof DriveError) {
+    if (e.status === 401) clearAccessToken();
+    return t.driveFailed;
+  }
+  if (e instanceof InvalidBackupError) return t.importInvalid;
+  console.error(e);
+  return t.somethingWrong;
+}
+
+async function backupSummary(bytes: number): Promise<string> {
+  const [entries, photos] = await Promise.all([db.entries.count(), db.photos.count()]);
+  return t.backupSummary(entries, photos, formatBytes(bytes));
+}
+
+const percent = (fraction: number) => Math.round(fraction * 100);
+
+export function useBackupFlow({ onRestored }: { onRestored?: () => void } = {}) {
+  const [dialog, setDialog] = useState<DialogState>(null);
+  const [driveBackups, setDriveBackups] = useState<DriveBackup[] | null>(null);
+  // Each action gets a number; a cancelled or replaced action stops reporting.
+  const current = useRef(0);
+
+  const close = useCallback(() => setDialog(null), []);
+
+  /** Runs `work`, turning any failure into an error dialog with "Try again". */
+  const run = useCallback(
+    async (
+      failedTitle: string,
+      retry: () => void,
+      work: (show: (d: DialogState) => void, alive: () => boolean) => Promise<void>,
+    ) => {
+      const id = ++current.current;
+      const alive = () => current.current === id;
+      const show = (d: DialogState) => {
+        if (alive()) setDialog(d);
+      };
+      try {
+        await work(show, alive);
+      } catch (e) {
+        show({
+          kind: 'error',
+          title: failedTitle,
+          message: errorMessage(e),
+          retry: e instanceof InvalidBackupError ? undefined : retry,
+        });
+      }
+    },
+    [],
+  );
+
+  /** Sign-in step: shown with Cancel. Call first so the popup keeps the click's user gesture. */
+  const signIn = useCallback((title: string, show: (d: DialogState) => void) => {
+    const token = getAccessToken();
+    show({
+      kind: 'progress',
+      title,
+      step: t.signingIn,
+      onCancel: () => {
+        current.current++;
+        setDialog(null);
+      },
+    });
+    return token;
+  }, []);
+
+  const succeed = (show: (d: DialogState) => void, d: DialogState) => {
+    navigator.vibrate?.(40);
+    show(d);
+  };
+
+  const downloadToFile = useCallback(
+    function downloadToFile() {
+      return run(t.backupFailedTitle, downloadToFile, async (show) => {
+        show({ kind: 'progress', title: t.backingUpTitle, step: t.preparingBackup });
+        const zip = await exportBackup();
+        const name = `where-is-my-day-${todayISO()}.zip`;
+        downloadFile(zip, name);
+        recordBackup();
+        succeed(show, {
+          kind: 'success',
+          title: t.fileDoneTitle,
+          lines: [await backupSummary(zip.size), t.savedAs(name)],
+        });
+      });
+    },
+    [run],
+  );
+
+  const restoreFrom = useCallback(
+    async (data: ArrayBuffer, show: (d: DialogState) => void) => {
+      show({ kind: 'progress', title: t.restoringTitle, step: t.restoringStep });
+      const r = await importBackup(data);
+      const lines = [t.restoreSummary(r.added, r.updated, r.skipped)];
+      if (r.trimmedPhotos) lines.push(t.importTrimmedPhotos);
+      succeed(show, { kind: 'success', title: t.restoreDoneTitle, lines, viewJournal: true });
+      onRestored?.();
+    },
+    [onRestored],
+  );
+
+  const restoreFile = useCallback(
+    function restoreFile(file: Blob): Promise<void> {
+      return run(
+        t.restoreFailedTitle,
+        () => restoreFile(file),
+        async (show) => restoreFrom(await file.arrayBuffer(), show),
+      );
+    },
+    [run, restoreFrom],
+  );
+
+  const backupToDrive = useCallback(
+    function backupToDrive() {
+      setDriveBackups(null);
+      return run(t.backupFailedTitle, backupToDrive, async (show, alive) => {
+        const token = await signIn(t.backingUpTitle, show);
+        if (!alive()) return;
+        const progress = (step: string, p?: number) =>
+          show({ kind: 'progress', title: t.backingUpTitle, step, percent: p });
+        progress(t.preparingBackup);
+        const zip = await exportBackup();
+        progress(t.uploadingPercent(0), 0);
+        await uploadDriveBackup(token, zip, backupFileName(), (f) =>
+          f < 1 ? progress(t.uploadingPercent(percent(f)), percent(f)) : progress(t.finishing),
+        );
+        recordBackup();
+        succeed(show, {
+          kind: 'success',
+          title: t.driveDoneTitle,
+          lines: [await backupSummary(zip.size), t.todayAt(formatTime(new Date()))],
+        });
+      });
+    },
+    [run, signIn],
+  );
+
+  const listDrive = useCallback(
+    function listDrive() {
+      return run(t.restoreFailedTitle, listDrive, async (show, alive) => {
+        const token = await signIn(t.driveTitle, show);
+        if (!alive()) return;
+        show({ kind: 'progress', title: t.driveTitle, step: t.loadingBackups });
+        const list = await listDriveBackups(token);
+        if (!alive()) return;
+        setDriveBackups(list);
+        show(list.length ? null : { kind: 'info', title: t.noBackupsTitle, lines: [t.driveEmpty] });
+      });
+    },
+    [run, signIn],
+  );
+
+  const restoreDrive = useCallback(
+    function restoreDrive(b: DriveBackup): Promise<void> {
+      return run(
+        t.restoreFailedTitle,
+        () => restoreDrive(b),
+        async (show, alive) => {
+          const token = await signIn(t.restoringTitle, show);
+          if (!alive()) return;
+          const progress = (p: number) =>
+            show({
+              kind: 'progress',
+              title: t.restoringTitle,
+              step: t.downloadingPercent(p),
+              percent: p,
+            });
+          progress(0);
+          const data = await downloadDriveBackup(token, b.id, b.size, (f) => progress(percent(f)));
+          await restoreFrom(data, show);
+        },
+      );
+    },
+    [run, signIn, restoreFrom],
+  );
+
+  const askRestoreDrive = useCallback(
+    (b: DriveBackup) =>
+      setDialog({
+        kind: 'confirm',
+        title: t.confirmRestoreTitle,
+        lines: [
+          t.confirmRestoreBody(formatDateTime(new Date(b.createdTime)), formatBytes(b.size)),
+          t.mergeNote,
+        ],
+        onConfirm: () => restoreDrive(b),
+      }),
+    [restoreDrive],
+  );
+
+  return {
+    dialog,
+    close,
+    busy: dialog?.kind === 'progress',
+    driveBackups,
+    downloadToFile,
+    restoreFile,
+    backupToDrive,
+    listDrive,
+    askRestoreDrive,
+  };
+}

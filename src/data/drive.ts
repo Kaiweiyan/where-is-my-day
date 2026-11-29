@@ -1,6 +1,8 @@
 // Backups in the user's own Google Drive (spec: Google Drive 備份). Plain REST calls with a
 // drive.file token, so only the folder and files this app created are visible to it.
 
+import { putWithProgress } from '../lib/xhrUpload';
+
 const API = 'https://www.googleapis.com/drive/v3';
 const UPLOAD = 'https://www.googleapis.com/upload/drive/v3';
 const FOLDER_MIME = 'application/vnd.google-apps.folder';
@@ -76,8 +78,16 @@ export async function listDriveBackups(token: string): Promise<DriveBackup[]> {
   return files.map((f) => ({ ...f, size: Number(f.size ?? 0) }));
 }
 
-/** Uploads a backup (resumable, so large photo backups work), then keeps only the newest DRIVE_KEEP. */
-export async function uploadDriveBackup(token: string, zip: Blob, name: string): Promise<void> {
+/**
+ * Uploads a backup (resumable, so large photo backups work), then keeps only the newest
+ * DRIVE_KEEP. `onProgress` gets the uploaded fraction, 0–1.
+ */
+export async function uploadDriveBackup(
+  token: string,
+  zip: Blob,
+  name: string,
+  onProgress?: (fraction: number) => void,
+): Promise<void> {
   const folder = await findOrCreateFolder(token);
   const start = await call(token, `${UPLOAD}/files?uploadType=resumable&fields=id`, {
     method: 'POST',
@@ -90,18 +100,53 @@ export async function uploadDriveBackup(token: string, zip: Blob, name: string):
   });
   const session = start.headers.get('Location');
   if (!session) throw new DriveError(0);
-  await call(token, session, {
-    method: 'PUT',
-    headers: { 'Content-Type': 'application/zip' },
-    body: zip,
-  });
+  const status = await putWithProgress(
+    session,
+    { Authorization: `Bearer ${token}`, 'Content-Type': 'application/zip' },
+    zip,
+    onProgress,
+  );
+  if (status < 200 || status >= 300) throw new DriveError(status);
+  onProgress?.(1);
 
-  const backups = await listDriveBackups(token);
-  for (const old of backups.slice(DRIVE_KEEP)) {
-    await call(token, `${API}/files/${old.id}`, { method: 'DELETE' });
+  // The backup is safe by now: failing to delete old copies must not report it as failed.
+  try {
+    for (const old of (await listDriveBackups(token)).slice(DRIVE_KEEP)) {
+      await call(token, `${API}/files/${old.id}`, { method: 'DELETE' });
+    }
+  } catch (e) {
+    console.warn('Could not remove old Drive backups', e);
   }
 }
 
-export async function downloadDriveBackup(token: string, id: string): Promise<ArrayBuffer> {
-  return (await call(token, `${API}/files/${id}?alt=media`)).arrayBuffer();
+/** `size` (from the listing) turns the bytes received into a 0–1 progress. */
+export async function downloadDriveBackup(
+  token: string,
+  id: string,
+  size = 0,
+  onProgress?: (fraction: number) => void,
+): Promise<ArrayBuffer> {
+  const res = await call(token, `${API}/files/${id}?alt=media`);
+  if (!res.body || !size || !onProgress) return res.arrayBuffer();
+  const reader = res.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let received = 0;
+  try {
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      chunks.push(value);
+      received += value.length;
+      onProgress(Math.min(1, received / size));
+    }
+  } catch {
+    throw new DriveError(0);
+  }
+  const out = new Uint8Array(received);
+  let offset = 0;
+  for (const c of chunks) {
+    out.set(c, offset);
+    offset += c.length;
+  }
+  return out.buffer;
 }

@@ -1172,3 +1172,114 @@ button.collage-cell:focus-visible {
 .drive-size {
   color: var(--sub);
 }
+
+/* Backup / restore dialog */
+.backup-dialog {
+  text-align: center;
+}
+
+.backup-dialog h2 {
+  margin-bottom: 8px;
+}
+
+.backup-dialog .dialog-actions {
+  justify-content: center;
+  margin-top: 16px;
+}
+
+.backup-dialog .dialog-actions:empty {
+  display: none;
+}
+
+.dialog-line {
+  margin: 0;
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+
+.dialog-line + .dialog-line,
+.dialog-note {
+  margin-top: 4px;
+  color: var(--sub);
+  font-size: 13px;
+}
+
+.dialog-step {
+  margin: 0 0 10px;
+  font-size: 15px;
+}
+
+.dialog-note {
+  margin-bottom: 0;
+  margin-top: 10px;
+}
+
+.progress {
+  height: 8px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--acc) 22%, transparent);
+}
+
+.progress span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--acc);
+  transition: width 0.2s ease;
+}
+
+.progress.indeterminate span {
+  width: 40%;
+  animation: progress-slide 1.2s ease-in-out infinite;
+}
+
+@keyframes progress-slide {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(250%);
+  }
+}
+
+.dialog-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 72px;
+  height: 72px;
+  margin-bottom: 12px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--acc) 18%, transparent);
+  color: var(--acc);
+}
+
+.dialog-icon.success {
+  background: #9aae5b;
+  color: #fff;
+  animation: pop 0.35s cubic-bezier(0.2, 1.6, 0.4, 1);
+}
+
+.dialog-icon.error {
+  background: color-mix(in srgb, var(--danger) 18%, transparent);
+  color: var(--danger);
+}
+
+@keyframes pop {
+  from {
+    transform: scale(0.4);
+    opacity: 0;
+  }
+  to {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dialog-icon.success,
+  .progress.indeterminate span {
+    animation: none;
+  }
+}
