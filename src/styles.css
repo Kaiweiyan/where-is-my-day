@@ -515,35 +515,83 @@ textarea {
   align-self: center;
 }
 
+.mood-block {
+  margin: 0 -6px;
+  padding: 12px 6px 10px;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--acc) 13%, transparent);
+}
+
+.mood-question {
+  margin: 0 0 8px;
+  font-family: var(--font-head);
+  font-size: calc(24px * var(--head-scale));
+  font-weight: 600;
+  line-height: 1.2;
+  text-align: center;
+}
+
 .mood-picker {
-  display: flex;
-  justify-content: space-between;
-  gap: 4px;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 2px;
 }
 
 .mood-option {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 2px;
-  padding: 4px;
+  gap: 4px;
+  min-width: 0;
+  padding: 8px 0 6px;
   border: 0;
-  border-radius: 12px;
+  border-radius: 14px;
   background: transparent;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 600;
   cursor: pointer;
 }
 
 .mood-option .mood-face {
+  max-width: calc(100% - 8px);
+  height: auto;
+  aspect-ratio: 1;
   border-radius: 50%;
-  transition: transform 0.12s ease;
+  transition:
+    transform 0.15s ease,
+    opacity 0.15s ease;
+}
+
+.mood-picker.has-value .mood-option:not(.selected) .mood-face,
+.mood-picker.has-value .mood-option:not(.selected) span {
+  opacity: 0.4;
+}
+
+.mood-option.selected {
+  font-size: 14px;
+  font-weight: 700;
 }
 
 .mood-option.selected .mood-face {
-  outline: 2px solid var(--acc);
+  outline: 3px solid var(--acc);
   outline-offset: 2px;
-  transform: scale(1.08);
+  transform: scale(1.12);
+}
+
+[data-theme='c'] .mood-block,
+[data-theme='c'] .mood-option {
+  border-radius: 4px;
+}
+
+.mood-missing {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border: 1.5px dashed var(--acc);
+  border-radius: 50%;
+  color: var(--acc);
 }
 
 .entry-mood {

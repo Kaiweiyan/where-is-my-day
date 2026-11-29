@@ -128,3 +128,21 @@ describe('entryLabel', () => {
     expect(entryLabel({ title: '', content: ' \n ' }, 'Untitled')).toBe('Untitled');
   });
 });
+
+describe('missing mood on the timeline', () => {
+  it('marks only the entries without a mood', async () => {
+    await createEntry({ date: '2026-11-27', title: 'has one', content: '', mood: 'good' });
+    await createEntry({ date: '2026-11-26', title: 'forgot', content: '' });
+    renderAt('/');
+    const card = (await screen.findByText('forgot')).closest('a')!;
+    expect(within(card).getByRole('img', { name: 'No mood yet' })).toBeInTheDocument();
+    const other = screen.getByText('has one').closest('a')!;
+    expect(within(other).queryByRole('img', { name: 'No mood yet' })).toBeNull();
+    expect(within(other).getByRole('img', { name: 'good' })).toBeInTheDocument();
+  });
+
+  it('asks "How was your day?" in the editor', async () => {
+    renderAt('/new');
+    expect(await screen.findByRole('group', { name: 'How was your day?' })).toBeInTheDocument();
+  });
+});

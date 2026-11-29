@@ -1,5 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks';
-import { Plus } from 'lucide-react';
+import { Plus, SmilePlus } from 'lucide-react';
 import { Link } from 'react-router';
 import { BackupReminder } from '../components/BackupReminder';
 import { MoodFace } from '../components/MoodFace';
@@ -50,11 +50,15 @@ function EntryCard({ entry }: { entry: Entry }) {
       <div className="card-date">
         <b>{dayOfMonth(entry.date)}</b>
         <span>{formatWeekday(entry.date)}</span>
-        {entry.mood && (
-          <span className="card-mood">
+        <span className="card-mood">
+          {entry.mood ? (
             <MoodFace mood={entry.mood} size={24} />
-          </span>
-        )}
+          ) : (
+            <span className="mood-missing" role="img" aria-label={t.noMood} title={t.noMood}>
+              <SmilePlus size={18} aria-hidden="true" />
+            </span>
+          )}
+        </span>
       </div>
       {entry.title && <h3 className="card-title">{entry.title}</h3>}
       {entry.content && <p className="card-preview">{entry.content}</p>}
