@@ -2,9 +2,9 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { ArrowLeft, Pencil, Trash2 } from 'lucide-react';
 import { useCallback, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
-import { BlobImage } from '../components/BlobImage';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { MoodFace } from '../components/MoodFace';
+import { PhotoCollage } from '../components/PhotoCollage';
 import { PhotoViewer } from '../components/PhotoViewer';
 import { MOOD_BY_KEY } from '../data/moods';
 import { deleteEntry, getEntry, getPhotos } from '../data/entries';
@@ -71,20 +71,7 @@ export function EntryPage() {
         )}
         {entry.title && <h1 className="entry-title">{entry.title}</h1>}
         {entry.content && <p className="entry-content">{entry.content}</p>}
-        {photos && photos.length > 0 && (
-          <div className="entry-photos">
-            {photos.map((p, i) => (
-              <button
-                key={p.id}
-                type="button"
-                className="entry-photo"
-                onClick={() => setViewing(i)}
-              >
-                <BlobImage blob={p.blob} alt={t.photoAlt(i + 1)} />
-              </button>
-            ))}
-          </div>
-        )}
+        {photos && <PhotoCollage photos={photos} onOpen={setViewing} />}
       </article>
 
       {photos && viewing !== null && (

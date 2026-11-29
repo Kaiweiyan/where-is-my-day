@@ -2,8 +2,8 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { Plus } from 'lucide-react';
 import { Link } from 'react-router';
 import { BackupReminder } from '../components/BackupReminder';
-import { BlobImage } from '../components/BlobImage';
 import { MoodFace } from '../components/MoodFace';
+import { PhotoCollage } from '../components/PhotoCollage';
 import type { Entry } from '../data/db';
 import { getPhotos, groupByMonth, listEntries } from '../data/entries';
 import { dayOfMonth, formatMonth, formatWeekday } from '../lib/dates';
@@ -65,11 +65,5 @@ function EntryCard({ entry }: { entry: Entry }) {
 
 function CardPhotos({ entry }: { entry: Entry }) {
   const photos = useLiveQuery(() => getPhotos(entry), [entry.photoIds.join()]);
-  return (
-    <div className="card-photos">
-      {photos?.map((p, i) => (
-        <BlobImage key={p.id} blob={p.thumb} alt={t.photoAlt(i + 1)} />
-      ))}
-    </div>
-  );
+  return photos ? <PhotoCollage photos={photos} /> : null;
 }

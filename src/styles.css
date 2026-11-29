@@ -723,19 +723,6 @@ textarea {
 }
 
 /* Photos */
-.card-photos {
-  display: flex;
-  gap: 6px;
-  margin-top: 8px;
-}
-
-.card-photos img {
-  width: 56px;
-  height: 56px;
-  border-radius: 8px;
-  object-fit: cover;
-}
-
 .photo-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -795,24 +782,54 @@ textarea {
   font-size: 13px;
 }
 
-.entry-photos {
+/* Photo collage on diary cards and the entry page: inset by the card padding, rounded. */
+.collage {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
-  margin-top: 14px;
+  gap: 4px;
+  width: 100%;
+  margin-top: 12px;
+  overflow: hidden;
+  border-radius: 14px;
 }
 
-.entry-photo {
-  aspect-ratio: 1;
+.collage-2 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  aspect-ratio: 3 / 2;
+}
+
+.collage-3 {
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  grid-template-rows: repeat(2, minmax(0, 1fr));
+  aspect-ratio: 3 / 2;
+}
+
+.collage-3 > :first-child {
+  grid-row: span 2;
+}
+
+.collage-4 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: repeat(2, minmax(0, 1fr));
+  aspect-ratio: 4 / 3;
+}
+
+.collage-cell {
+  min-width: 0;
+  min-height: 0;
   padding: 0;
-  overflow: hidden;
   border: 0;
-  border-radius: 10px;
-  background: none;
+  background: color-mix(in srgb, var(--acc) 12%, transparent);
+}
+
+button.collage-cell {
   cursor: zoom-in;
 }
 
-.entry-photo img {
+button.collage-cell:focus-visible {
+  outline-offset: -3px;
+}
+
+.collage-cell img {
   display: block;
   width: 100%;
   height: 100%;
@@ -975,10 +992,12 @@ textarea {
 
 [data-theme='c'] .fab,
 [data-theme='c'] .photo-tile,
-[data-theme='c'] .entry-photo,
-[data-theme='c'] .card-photos img,
 [data-theme='c'] .dialog {
   border-radius: 2px;
+}
+
+[data-theme='c'] .collage {
+  border-radius: 4px;
 }
 
 /* D · Dark Roast */
