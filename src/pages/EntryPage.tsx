@@ -71,6 +71,15 @@ export function EntryPage() {
         )}
         {entry.title && <h1 className="entry-title">{entry.title}</h1>}
         {entry.content && <p className="entry-content">{entry.content}</p>}
+        {!!entry.tags?.length && (
+          <p className="tag-chips entry-tags">
+            {entry.tags.map((tag) => (
+              <Link key={tag} className="tag-chip" to={`/search?tag=${encodeURIComponent(tag)}`}>
+                #{tag}
+              </Link>
+            ))}
+          </p>
+        )}
         {photos && <PhotoCollage photos={photos} onOpen={setViewing} />}
       </article>
 

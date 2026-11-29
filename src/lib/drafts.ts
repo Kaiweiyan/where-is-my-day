@@ -10,6 +10,7 @@ export interface Draft {
   title: string;
   content: string;
   mood?: Mood;
+  tags?: string[];
 }
 
 export const draftKey = (entryId?: string) => (entryId ? `draft:${entryId}` : 'draft:new');
@@ -26,6 +27,7 @@ export function loadDraft(key: string): Draft | null {
       title: d.title,
       content: d.content,
       mood: isMood(d.mood) ? d.mood : undefined,
+      tags: Array.isArray(d.tags) ? d.tags.filter((x) => typeof x === 'string') : [],
     };
   } catch {
     return null;

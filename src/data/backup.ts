@@ -8,6 +8,7 @@ import { isISODate } from '../lib/dates';
 import { db, type Entry, type Photo } from './db';
 import { isLive, PHOTOS_MAX } from './entries';
 import { isMood } from './moods';
+import { normalizeTags } from './tags';
 
 const APP = 'where-is-my-day';
 
@@ -100,6 +101,7 @@ function isEntry(v: unknown): v is Entry {
     (e.mood === undefined || e.mood === null || isMood(e.mood)) &&
     Array.isArray(e.photoIds) &&
     e.photoIds.every(isStr) &&
+    (e.tags === undefined || (Array.isArray(e.tags) && e.tags.every(isStr))) &&
     isNum(e.createdAt) &&
     isNum(e.updatedAt)
   );
@@ -188,7 +190,12 @@ export async function importBackup(data: ArrayBuffer | Uint8Array): Promise<Impo
         thumb: jpeg(await thumb.async('uint8array')),
       });
     }
-    const entry: Entry = { ...raw, mood: raw.mood ?? undefined, photoIds };
+    const entry: Entry = {
+      ...raw,
+      mood: raw.mood ?? undefined,
+      photoIds,
+      tags: normalizeTags(raw.tags ?? []),
+    };
     delete entry.deletedAt;
     writes.push({ entry, photos, replace: !!current });
     if (current && !current.deletedAt) result.updated++;

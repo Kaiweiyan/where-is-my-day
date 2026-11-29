@@ -1,6 +1,7 @@
 import Dexie from 'dexie';
 import { uuid } from '../lib/uuid';
 import { db, type Entry, type Mood, type Photo } from './db';
+import { normalizeTags } from './tags';
 
 export const TITLE_MAX = 80;
 export const PHOTOS_MAX = 4;
@@ -12,6 +13,7 @@ export interface EntryInput {
   content: string;
   mood?: Mood;
   photoIds?: string[];
+  tags?: string[];
 }
 
 export class EmptyEntryError extends Error {
@@ -29,6 +31,7 @@ export function normalizeInput(input: EntryInput): NormalizedInput {
     content: input.content.replace(/\s+$/, ''),
     mood: input.mood,
     photoIds: (input.photoIds ?? []).slice(0, PHOTOS_MAX),
+    tags: normalizeTags(input.tags ?? []),
   };
 }
 
@@ -96,7 +99,8 @@ export async function updateEntry(
     if (!current || current.deletedAt) throw new Error(`Entry ${id} not found`);
     const photoIds = photos ? photos.map((p) => p.id) : current.photoIds;
     if (isEmptyInput({ ...input, photoIds })) throw new EmptyEntryError();
-    const changes = { ...normalizeInput({ ...input, photoIds }), updatedAt: Date.now() };
+    const tags = input.tags ?? current.tags;
+    const changes = { ...normalizeInput({ ...input, photoIds, tags }), updatedAt: Date.now() };
     if (photos) changes.photoIds = await syncPhotos(id, photos);
     await db.entries.update(id, changes);
   });

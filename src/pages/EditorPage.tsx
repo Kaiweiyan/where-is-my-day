@@ -4,6 +4,7 @@ import { useLocation, useParams, useSearchParams } from 'react-router';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { MoodPicker } from '../components/MoodPicker';
 import { PhotoField } from '../components/PhotoField';
+import { TagField } from '../components/TagField';
 import type { Entry } from '../data/db';
 import {
   createEntry,
@@ -51,6 +52,7 @@ function EditorLoader({ id, storageKey }: { id?: string; storageKey: string }) {
             title: existing.title,
             content: existing.content,
             mood: existing.mood,
+            tags: existing.tags ?? [],
           };
           const savedPhotos = (await getPhotos(existing)).map(({ entryId, ...p }) => p);
           result = { baseline, initial: loadDraft(storageKey) ?? baseline, existing, savedPhotos };
@@ -60,6 +62,7 @@ function EditorLoader({ id, storageKey }: { id?: string; storageKey: string }) {
           date: isISODate(dateParam) ? dateParam : todayISO(),
           title: '',
           content: '',
+          tags: [],
         };
         result = { baseline, initial: loadDraft(storageKey) ?? baseline, savedPhotos: [] };
       }
@@ -76,7 +79,11 @@ function EditorLoader({ id, storageKey }: { id?: string; storageKey: string }) {
 }
 
 const sameDraft = (a: Draft, b: Draft) =>
-  a.date === b.date && a.title === b.title && a.content === b.content && a.mood === b.mood;
+  a.date === b.date &&
+  a.title === b.title &&
+  a.content === b.content &&
+  a.mood === b.mood &&
+  (a.tags ?? []).join('\n') === (b.tags ?? []).join('\n');
 
 const sameIds = (a: PhotoData[], b: PhotoData[]) =>
   a.length === b.length && a.every((p, i) => p.id === b[i].id);
@@ -212,6 +219,7 @@ function EditorForm({
           value={form.content}
           onChange={(e) => update({ content: e.target.value })}
         />
+        <TagField tags={form.tags ?? []} onChange={(tags) => update({ tags })} />
         <PhotoField
           photos={photos}
           onChange={(fn) => {

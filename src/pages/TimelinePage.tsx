@@ -62,6 +62,15 @@ function EntryCard({ entry }: { entry: Entry }) {
       </div>
       {entry.title && <h3 className="card-title">{entry.title}</h3>}
       {entry.content && <p className="card-preview">{entry.content}</p>}
+      {!!entry.tags?.length && (
+        <p className="tag-chips card-tags">
+          {entry.tags.map((tag) => (
+            <span key={tag} className="tag-chip">
+              #{tag}
+            </span>
+          ))}
+        </p>
+      )}
       {entry.photoIds.length > 0 && <CardPhotos entry={entry} />}
     </Link>
   );

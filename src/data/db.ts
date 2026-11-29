@@ -10,6 +10,8 @@ export interface Entry {
   content: string;
   mood?: Mood;
   photoIds: string[];
+  /** absent on entries saved before tags existed */
+  tags?: string[];
   createdAt: number;
   updatedAt: number;
   /** when it was moved to the trash; absent for live entries */
