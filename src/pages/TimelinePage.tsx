@@ -52,10 +52,10 @@ function EntryCard({ entry }: { entry: Entry }) {
         <span>{formatWeekday(entry.date)}</span>
         <span className="card-mood">
           {entry.mood ? (
-            <MoodFace mood={entry.mood} size={24} />
+            <MoodFace mood={entry.mood} size={36} />
           ) : (
             <span className="mood-missing" role="img" aria-label={t.noMood} title={t.noMood}>
-              <SmilePlus size={18} aria-hidden="true" />
+              <SmilePlus size={22} aria-hidden="true" />
             </span>
           )}
         </span>

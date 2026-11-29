@@ -239,21 +239,24 @@ textarea {
 .card-date {
   display: flex;
   align-items: baseline;
-  gap: 6px;
+  gap: 8px;
   color: var(--sub);
-  font-size: 13px;
+  font-size: 16px;
+  font-weight: 600;
 }
 
 .card-date b {
   color: var(--acc);
-  font-size: 22px;
+  font-size: 30px;
   font-weight: 700;
+  line-height: 1.2;
 }
 
 .card-title {
-  margin: 4px 0 2px;
-  font-size: 16px;
-  font-weight: 600;
+  margin: 6px 0 4px;
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.4;
   overflow-wrap: anywhere;
 }
 
@@ -587,8 +590,8 @@ textarea {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 28px;
-  height: 28px;
+  width: 36px;
+  height: 36px;
   border: 1.5px dashed var(--acc);
   border-radius: 50%;
   color: var(--acc);
