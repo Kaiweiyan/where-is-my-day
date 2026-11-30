@@ -139,5 +139,19 @@ export const t = {
   storageUnknown: "This browser doesn't report storage use.",
   app: 'App',
   installApp: 'Install app',
+  installedAsApp: 'Installed as an app.',
+  installHelp: {
+    ios: 'Tap the Share button, then Add to Home Screen.',
+    'mac-safari': 'In the menu bar, choose File → Add to Dock.',
+    android: 'Open the browser menu (⋮) and choose Install app or Add to Home screen.',
+    desktop:
+      'Open the browser menu and choose Install. In Chrome: Cast, save, and share → Install page as app.',
+  },
+  safariWarning:
+    "Safari deletes data from sites you haven't opened for 7 days. Install the app to keep your diary.",
+  backupReadyTitle: 'Backup ready',
+  backupReadyBody: 'Save it to Files or another app.',
+  saveToFiles: 'Save to Files',
+  fileSavedTitle: 'Backup saved',
   version: (v: string) => `Version ${v}`,
 } as const;

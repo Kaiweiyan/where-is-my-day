@@ -1,4 +1,4 @@
-import { Check, CircleAlert, Info } from 'lucide-react';
+import { Check, CircleAlert, Info, Share } from 'lucide-react';
 import { useEffect, useId } from 'react';
 import { useNavigate } from 'react-router';
 import type { DialogState } from '../lib/useBackupFlow';
@@ -78,7 +78,15 @@ export function BackupDialog({ state, onClose }: { state: DialogState; onClose: 
           </>
         )}
 
-        {(state.kind === 'success' || state.kind === 'confirm' || state.kind === 'info') &&
+        {state.kind === 'ready' && (
+          <span className="dialog-icon" aria-hidden="true">
+            <Share size={36} />
+          </span>
+        )}
+        {(state.kind === 'success' ||
+          state.kind === 'confirm' ||
+          state.kind === 'info' ||
+          state.kind === 'ready') &&
           state.lines.map((line) => (
             <p key={line} className="dialog-line">
               {line}
@@ -118,6 +126,16 @@ export function BackupDialog({ state, onClose }: { state: DialogState; onClose: 
               )}
               <button type="button" className="btn btn-primary" onClick={onClose} autoFocus>
                 {t.done}
+              </button>
+            </>
+          )}
+          {state.kind === 'ready' && (
+            <>
+              <button type="button" className="btn" onClick={onClose}>
+                {t.close}
+              </button>
+              <button type="button" className="btn btn-primary" onClick={state.onAction} autoFocus>
+                {state.actionLabel}
               </button>
             </>
           )}

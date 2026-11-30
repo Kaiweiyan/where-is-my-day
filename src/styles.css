@@ -1495,3 +1495,21 @@ button.collage-cell:focus-visible {
   color: var(--sub);
   text-align: center;
 }
+
+/* Install help */
+.install-help {
+  margin: 6px 0 10px;
+  font-size: 15px;
+}
+
+.install-done {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 4px 0 8px;
+  color: var(--ink);
+}
+
+.install-done svg {
+  color: var(--acc);
+}

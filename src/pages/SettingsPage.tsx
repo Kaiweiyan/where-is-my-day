@@ -3,12 +3,12 @@ import { CloudDownload, CloudUpload, Download, Trash2, TriangleAlert, Upload } f
 import { Link } from 'react-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { BackupDialog } from '../components/BackupDialog';
+import { InstallHelp } from '../components/InstallHelp';
 import { ThemePicker } from '../components/ThemePicker';
 import { listTrash } from '../data/entries';
 import { daysSince, useBackupStatus } from '../lib/backupStatus';
 import { formatBytes, formatDateTime } from '../lib/format';
 import { driveBackupAvailable, loadGoogleSignIn } from '../lib/googleAuth';
-import { promptInstall, useCanInstall } from '../lib/install';
 import { useBackupFlow } from '../lib/useBackupFlow';
 import { t } from '../strings';
 
@@ -24,7 +24,6 @@ export function SettingsPage() {
   const fileRef = useRef<HTMLInputElement>(null);
   const { lastBackupAt } = useBackupStatus();
   const [usage, setUsage] = useState<number | null | undefined>(undefined);
-  const canInstall = useCanInstall();
   const trashCount = useLiveQuery(async () => (await listTrash()).length);
   const showDrive = driveBackupAvailable();
 
@@ -165,13 +164,7 @@ export function SettingsPage() {
 
       <section className="card settings-section" aria-labelledby="app-title">
         <h2 id="app-title">{t.app}</h2>
-        {canInstall && (
-          <div className="settings-actions">
-            <button type="button" className="btn btn-primary" onClick={() => promptInstall()}>
-              {t.installApp}
-            </button>
-          </div>
-        )}
+        <InstallHelp />
         <p className="settings-note">{t.version(__APP_VERSION__)}</p>
       </section>
 

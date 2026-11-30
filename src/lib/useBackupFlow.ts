@@ -17,6 +17,7 @@ import { recordBackup } from './backupStatus';
 import { todayISO } from './dates';
 import { downloadFile } from './download';
 import { formatBytes, formatDateTime, formatTime } from './format';
+import { isIOS } from './platform';
 import { clearAccessToken, getAccessToken, SignInCancelledError } from './googleAuth';
 
 export type DialogState =
@@ -25,6 +26,8 @@ export type DialogState =
   | { kind: 'confirm'; title: string; lines: string[]; onConfirm: () => void }
   | { kind: 'success'; title: string; lines: string[]; viewJournal?: boolean }
   | { kind: 'info'; title: string; lines: string[] }
+  /** something is prepared and waits for the user's tap (e.g. the iOS share sheet needs one) */
+  | { kind: 'ready'; title: string; lines: string[]; actionLabel: string; onAction: () => void }
   | { kind: 'error'; title: string; message: string; retry?: () => void; reload?: boolean };
 
 function errorMessage(e: unknown): string {
@@ -110,12 +113,39 @@ export function useBackupFlow({ onRestored }: { onRestored?: () => void } = {}) 
         show({ kind: 'progress', title: t.backingUpTitle, step: t.preparingBackup });
         const zip = await exportBackup();
         const name = `where-is-my-day-${todayISO()}.zip`;
+        const summary = await backupSummary(zip.size);
+        const file = new File([zip], name, { type: 'application/zip' });
+
+        // iPhone / iPad: downloads are unreliable in a home-screen app, so save through the share
+        // sheet. It needs a fresh tap, hence the "ready" step (spec: 設定 → Backup).
+        if (isIOS() && navigator.canShare?.({ files: [file] })) {
+          const save = () =>
+            run(t.backupFailedTitle, downloadToFile, async (showSaved) => {
+              try {
+                await navigator.share({ files: [file] });
+              } catch (e) {
+                if (e instanceof DOMException && e.name === 'AbortError') return; // stay ready
+                throw e;
+              }
+              recordBackup();
+              succeed(showSaved, { kind: 'success', title: t.fileSavedTitle, lines: [summary] });
+            });
+          show({
+            kind: 'ready',
+            title: t.backupReadyTitle,
+            lines: [summary, t.backupReadyBody],
+            actionLabel: t.saveToFiles,
+            onAction: save,
+          });
+          return;
+        }
+
         downloadFile(zip, name);
         recordBackup();
         succeed(show, {
           kind: 'success',
           title: t.fileDoneTitle,
-          lines: [await backupSummary(zip.size), t.savedAs(name)],
+          lines: [summary, t.savedAs(name)],
         });
       });
     },
