@@ -1,6 +1,6 @@
 # Where Is My Day?
 
-PC + Android 日記 app（PWA：Vite + React + TypeScript，資料只存本機）。
+PC + 手機（Android / iPhone）日記 app（PWA：Vite + React + TypeScript，資料只存本機）。
 
 **每次實作前，先讀 `docs/spec.md`（專案規則與目前設計）和 `docs/git-style.md`（commit 格式），並遵守其中規則。**
 

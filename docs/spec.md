@@ -19,7 +19,7 @@
 
 ### 產品定位
 
-- 簡單、離線可用的個人日記 app，在 PC 和 Android 上使用。
+- 簡單、離線可用的個人日記 app，在 Android、iPhone / iPad、Windows、Mac 上使用。
 - 形式為 PWA（可安裝的網頁 app）：一份程式碼，可安裝到 PC 桌面與 Android 主畫面，離線可開。
 - 資料只存在各自的裝置上，不做帳號、不連雲端、不自動同步；裝置之間用匯出 / 匯入搬資料。
 - 介面只有英文。日記內容可以寫任何語言（包含中文）。
@@ -139,7 +139,7 @@
   - 選中的圓臉放大、加外框，標籤加粗；其他四個變淡。選中的那格不加底色。
 - 照片：`<input type="file" accept="image/*" multiple>`（不加 `capture`，Android 才會讓使用者選相簿或相機）。每篇最多 4 張；滿 4 張時隱藏「加照片」按鈕。一次選超過剩下的張數時，只加入前面幾張並提示 `Only 4 photos per entry`。
   - 照片以 4 格正方形縮圖顯示，每張右上角有移除（X）按鈕。
-  - 加入時就壓縮成 `blob` 與 `thumb`（規格見資料模型），依 EXIF 轉正。
+  - 加入時就壓縮成 `blob` 與 `thumb`（規格見資料模型），依 EXIF 轉正。優先用 `createImageBitmap`，瀏覽器不支援或失敗時改用 `<img>` 解碼。
   - 新加入或移除的照片在按 `Save` 時才寫進資料庫；放棄變更時不留下任何照片。
 - 草稿包含日期、心情、標題、內文、標籤，不包含照片（照片太大不放 `localStorage`）。
 - 頂部列：左側關閉（X）、標題 `New entry` / `Edit entry`、右側 `Save`。
@@ -177,13 +177,21 @@
   - 最上方醒目的警告框（警告色底 + 圖示）：`Your diary is stored only in this browser. Clearing browser data or uninstalling the app deletes every entry. Back up regularly.`
   - 上次備份時間：`Last backup: today` / `yesterday` / `3 days ago`，從沒備份過時顯示 `Never backed up`。
   - `Download backup` 按鈕：下載 `where-is-my-day-YYYY-MM-DD.zip`（日記與照片都在這一個檔案裡），並記錄備份時間。
+  - iPhone / iPad 上改用分享選單存檔（下載在主畫面 app 裡不可靠）：備份做好後視窗顯示 `Backup ready` 與 `Save to Files` 按鈕，按下開啟系統分享選單；使用者完成分享後才記錄備份時間並顯示成功，取消時可以再按一次。裝置不支援分享檔案時照常下載。
   - `Restore from file` 按鈕：選 `.zip` 檔匯入。
   - 所有備份 / 還原的結果都用「備份回饋視窗」顯示。
   - `Back up to Google Drive`、`Restore from Google Drive` 兩個按鈕，見「Google Drive 備份」。
   - 上次備份時間與提醒延後時間存在 `localStorage`（`lastBackupAt`、`backupReminderSnoozedUntil`）。清除瀏覽器資料時這兩個值也會一起清掉，之後會顯示 `Never backed up`。
 - **Trash**：連到垃圾桶的按鈕 `Trash (N)`，N 是垃圾桶裡的篇數。
 - **Storage**：顯示目前佔用空間（`navigator.storage.estimate()`，例如 `1.2 MB used`）。
-- **App**：瀏覽器支援安裝且還沒安裝時，顯示 `Install app` 按鈕（`beforeinstallprompt`）；顯示版本號。
+- **App**：依目前的瀏覽器顯示安裝方式，最下面顯示版本號。
+  - 已經是安裝好的 app（`display-mode: standalone`，或 iOS 的 `navigator.standalone`）：顯示 `Installed as an app.`
+  - 瀏覽器提供安裝（`beforeinstallprompt`）：`Install app` 按鈕。
+  - iPhone / iPad：`Tap the Share button, then Add to Home Screen.`
+  - Mac 的 Safari：`In the menu bar, choose File → Add to Dock.`
+  - Android 其他情況：`Open the browser menu (⋮) and choose Install app or Add to Home screen.`
+  - 電腦其他情況：`Open the browser menu and choose Install. In Chrome: Cast, save, and share → Install page as app.`
+  - Safari（iPhone / iPad / Mac）而且還沒安裝時，另外顯示警告框：`Safari deletes data from sites you haven't opened for 7 days. Install the app to keep your diary.`
 
 ### 匯出 / 匯入
 
@@ -246,10 +254,13 @@
 - 網址：`https://kaiweiyan.github.io/where-is-my-day/`（GitHub Pages）。部署的只有程式，日記資料不會上傳。
 - 自動部署：GitHub Actions（`.github/workflows/deploy.yml`）在 push 到 `main` 時執行 `npm ci` → lint → 測試 → build，全部通過才把 `dist/` 發布到 GitHub Pages；任一步失敗就不部署。也可以在 Actions 頁面手動執行。
 - 更新：部署後，已安裝的 app 下次開啟時自動換成新版（見「PWA」）。
-- 各平台安裝方式：
+- 各平台安裝方式（設定頁 App 區會依瀏覽器顯示）：
   - Android：Chrome 開網址 → 選單 →「安裝應用程式」。
-  - Windows：Chrome 或 Edge 開網址 → 網址列右側的安裝圖示。
-  - Mac：Chrome 開網址 → 網址列右側的安裝圖示（Safari 的「加入 Dock」沒有測試）。
+  - iPhone / iPad：Safari 開網址 → 分享 →「加入主畫面」。
+  - Windows：Chrome 或 Edge 開網址 → 網址列右側的安裝圖示，或選單 →「投放、儲存及分享」→「將網頁安裝為應用程式」。
+  - Mac：Safari 選單列「檔案」→「加入 Dock」（macOS Sonoma 以上），或用 Chrome / Edge 同 Windows。
+- Safari 會清掉 7 天沒開過的網站資料；安裝成 app（加入主畫面 / Dock）後不受這個限制，所以 Safari 使用者一定要安裝。
+- `index.html` 加上 `apple-mobile-web-app-title`（`My Day`）與 `apple-touch-icon`。
 - 每台裝置、每個瀏覽器的資料各自獨立，搬資料用設定頁的匯出 / 匯入。
 
 ### 本機手機預覽
@@ -349,4 +360,3 @@
 
 - 中文介面：字串已集中在 `src/strings.ts`，之後再加。
 - Markdown、統計、雲端同步、App 鎖、提醒通知：見 `plan.md`。
-- iOS：不在目標內（PWA 在 iOS Safari 大致可跑，但不測）。
