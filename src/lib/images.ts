@@ -16,7 +16,48 @@ function fit(w: number, h: number, maxEdge: number) {
   return { width: Math.round(w * scale), height: Math.round(h * scale) };
 }
 
-function encode(source: ImageBitmap, width: number, height: number): Promise<Blob> {
+interface Decoded {
+  source: CanvasImageSource;
+  width: number;
+  height: number;
+  close: () => void;
+}
+
+/** <img> decoding, for browsers whose createImageBitmap can't handle the file or the options. */
+function decodeWithImg(file: Blob): Promise<Decoded> {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () =>
+      resolve({
+        source: img,
+        width: img.naturalWidth,
+        height: img.naturalHeight,
+        close: () => URL.revokeObjectURL(url),
+      });
+    img.onerror = () => {
+      URL.revokeObjectURL(url);
+      reject(new Error('Could not decode image'));
+    };
+    img.src = url; // browsers apply the EXIF orientation when drawing an <img>
+  });
+}
+
+async function decode(file: Blob): Promise<Decoded> {
+  try {
+    const bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' });
+    return {
+      source: bitmap,
+      width: bitmap.width,
+      height: bitmap.height,
+      close: () => bitmap.close(),
+    };
+  } catch {
+    return decodeWithImg(file);
+  }
+}
+
+function encode(source: CanvasImageSource, width: number, height: number): Promise<Blob> {
   const canvas = document.createElement('canvas');
   canvas.width = width;
   canvas.height = height;
@@ -33,18 +74,22 @@ function encode(source: ImageBitmap, width: number, height: number): Promise<Blo
   );
 }
 
-/** Decodes (honoring EXIF orientation), resizes, and re-encodes a picked image as JPEG. */
+/**
+ * Decodes (honoring EXIF orientation), resizes, and re-encodes a picked image as JPEG.
+ * Uses createImageBitmap when it works, else an <img> (older Safari).
+ */
 export async function processImage(file: Blob): Promise<ProcessedImage> {
-  const bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' });
+  const image = await decode(file);
   try {
-    const full = fit(bitmap.width, bitmap.height, PHOTO_MAX_EDGE);
-    const small = fit(bitmap.width, bitmap.height, THUMB_MAX_EDGE);
+    if (!image.width || !image.height) throw new Error('Empty image');
+    const full = fit(image.width, image.height, PHOTO_MAX_EDGE);
+    const small = fit(image.width, image.height, THUMB_MAX_EDGE);
     const [blob, thumb] = await Promise.all([
-      encode(bitmap, full.width, full.height),
-      encode(bitmap, small.width, small.height),
+      encode(image.source, full.width, full.height),
+      encode(image.source, small.width, small.height),
     ]);
     return { blob, thumb, ...full };
   } finally {
-    bitmap.close();
+    image.close();
   }
 }
