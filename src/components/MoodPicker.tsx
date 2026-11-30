@@ -27,11 +27,6 @@ export function MoodPicker({ value, onChange }: Props) {
               key={m.key}
               type="button"
               className={selected ? 'mood-option selected' : 'mood-option'}
-              style={
-                selected
-                  ? { background: `color-mix(in srgb, ${m.color} 28%, transparent)` }
-                  : undefined
-              }
               aria-pressed={selected}
               onClick={() => onChange(selected ? undefined : m.key)}
             >
