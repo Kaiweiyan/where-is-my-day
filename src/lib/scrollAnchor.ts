@@ -1,0 +1,115 @@
+// Keep the timeline where the reader left it (spec: 時間軸 → 捲動位置).
+// The position is remembered as "this card, this far from the top of the screen", so it survives
+// entries changing height or photos loading late; plain scrollY is only a fallback.
+
+import { useLayoutEffect } from 'react';
+import { useLocation } from 'react-router';
+
+interface Saved {
+  id: string | null;
+  offset: number;
+  scrollY: number;
+}
+
+export interface CardBox {
+  id: string;
+  top: number;
+  bottom: number;
+}
+
+/** The first card still (partly) on screen, and how far its top is from the top of the screen. */
+export function pickAnchor(cards: CardBox[]): { id: string; offset: number } | null {
+  const card = cards.find((c) => c.bottom > 0);
+  return card ? { id: card.id, offset: card.top } : null;
+}
+
+const saved = new Map<string, Saved>();
+const SETTLE_MS = 2000;
+const CARD = '[data-entry-id]';
+
+function readCards(): CardBox[] {
+  return Array.from(document.querySelectorAll<HTMLElement>(CARD), (el) => {
+    const r = el.getBoundingClientRect();
+    return { id: el.dataset.entryId!, top: r.top, bottom: r.bottom };
+  });
+}
+
+/**
+ * Remembers the scroll position of the page under `key` while it is shown, and restores it the
+ * next time it is shown, once `ready` (its content is on screen).
+ */
+export function useScrollAnchor(key: string, ready: boolean): void {
+  useLayoutEffect(() => {
+    if (!ready) return;
+    let settling = false;
+    let frame = 0;
+
+    const record = () => {
+      if (settling) return;
+      const cards = readCards();
+      if (cards.length === 0) return; // page already gone, or nothing to anchor to
+      const anchor = pickAnchor(cards);
+      saved.set(key, {
+        id: anchor?.id ?? null,
+        offset: anchor?.offset ?? 0,
+        scrollY: window.scrollY,
+      });
+    };
+    const onScroll = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(record);
+    };
+
+    const target = saved.get(key);
+    const apply = () => {
+      if (!target) return;
+      const el = target.id
+        ? document.querySelector<HTMLElement>(`[data-entry-id="${target.id}"]`) // ids are UUIDs
+        : null;
+      const y = el
+        ? window.scrollY + el.getBoundingClientRect().top - target.offset
+        : target.scrollY;
+      window.scrollTo(0, Math.max(0, y));
+    };
+
+    // Re-aim while content above grows (photos loading), until the reader takes over.
+    let observer: ResizeObserver | undefined;
+    let timer = 0;
+    const stopSettling = () => {
+      settling = false;
+      observer?.disconnect();
+      clearTimeout(timer);
+      for (const type of USER_INPUT) window.removeEventListener(type, stopSettling);
+    };
+    const USER_INPUT = ['wheel', 'touchstart', 'pointerdown', 'keydown'] as const;
+    if (target) {
+      settling = true;
+      apply();
+      if (typeof ResizeObserver !== 'undefined') {
+        observer = new ResizeObserver(apply);
+        observer.observe(document.body);
+      }
+      timer = window.setTimeout(stopSettling, SETTLE_MS);
+      for (const type of USER_INPUT) window.addEventListener(type, stopSettling, { passive: true });
+    }
+
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => {
+      record();
+      stopSettling();
+      cancelAnimationFrame(frame);
+      window.removeEventListener('scroll', onScroll);
+    };
+  }, [key, ready]);
+}
+
+/**
+ * Every other page opens at the top: without this a page would inherit the scroll position of
+ * the long timeline it was opened from. The timeline itself is left to useScrollAnchor.
+ */
+export function useScrollToTop(): void {
+  const { pathname } = useLocation();
+  useLayoutEffect(() => {
+    if (pathname !== '/') window.scrollTo(0, 0);
+  }, [pathname]);
+}

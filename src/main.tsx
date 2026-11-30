@@ -12,6 +12,9 @@ navigator.storage?.persist?.().catch(() => {});
 // Entries older than 30 days in the trash go for good (spec: 垃圾桶).
 purgeTrash().catch((e) => console.warn('Could not purge the trash', e));
 
+// The app restores scroll itself (timeline) or starts pages at the top.
+if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+
 initTheme();
 initInstallPrompt();
 

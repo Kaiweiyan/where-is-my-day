@@ -4,10 +4,12 @@ import { Link } from 'react-router';
 import { BackupReminder } from '../components/BackupReminder';
 import { EntryList } from '../components/EntryList';
 import { listEntries } from '../data/entries';
+import { useScrollAnchor } from '../lib/scrollAnchor';
 import { t } from '../strings';
 
 export function TimelinePage() {
   const entries = useLiveQuery(listEntries);
+  useScrollAnchor('timeline', entries !== undefined);
 
   return (
     <>

@@ -11,7 +11,7 @@ import { PhotoCollage } from './PhotoCollage';
 /** A diary card, as on the timeline and in search results. */
 export function EntryCard({ entry }: { entry: Entry }) {
   return (
-    <Link to={`/entry/${entry.id}`} className="card entry-card">
+    <Link to={`/entry/${entry.id}`} className="card entry-card" data-entry-id={entry.id}>
       <div className="card-date">
         <b>{dayOfMonth(entry.date)}</b>
         <span>{formatWeekday(entry.date)}</span>

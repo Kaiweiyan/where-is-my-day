@@ -1,5 +1,6 @@
 import { BookOpen, CalendarDays, Settings } from 'lucide-react';
 import { NavLink, Outlet } from 'react-router';
+import { useScrollToTop } from '../lib/scrollAnchor';
 import { t } from '../strings';
 
 const TABS = [
@@ -10,6 +11,7 @@ const TABS = [
 
 /** Journal / Calendar / Settings with a bottom bar on phones and a sidebar on wide screens. */
 export function TabsLayout() {
+  useScrollToTop();
   return (
     <div className="tabs-layout">
       <nav className="tab-nav" aria-label="Main">
