@@ -12,10 +12,15 @@
 
 ## [Unreleased]
 
+### Added
+
+- 設定頁依瀏覽器顯示安裝方式（iPhone、Mac Safari、Android、電腦），Safari 未安裝時警告 7 天清除資料
+- 支援 iPhone / iPad：備份改用分享選單存到「檔案」
+
 ### Changed
 
+- 照片解碼在 `createImageBitmap` 失敗時改用 `<img>`，避免舊版 Safari 讀不到照片
 - 從日記、編輯頁或其他分頁回到首頁時，停在原本捲動到的位置
-
 - 編輯頁選中的心情不再襯長方形底色，只保留外框、放大與粗體標籤
 
 ## [0.2.0] - 2026-11-29
