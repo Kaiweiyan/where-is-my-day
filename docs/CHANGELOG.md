@@ -14,6 +14,7 @@
 
 ### Added
 
+- 照片支援 HEIC / HEIF（iPhone 照片），在不支援的瀏覽器上自動轉成 JPEG；選檔視窗會顯示 `.heic` / `.heif` 檔
 - 設定頁依瀏覽器顯示安裝方式（iPhone、Mac Safari、Android、電腦），Safari 未安裝時警告 7 天清除資料
 - 支援 iPhone / iPad：備份改用分享選單存到「檔案」
 
