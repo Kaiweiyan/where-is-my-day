@@ -137,9 +137,14 @@
 - 在標題按 Enter 跳到內文，不換行。
 - 心情選擇區：日期下方一塊淡強調色底的區塊，標題 `How was your day?`，五個 52px 圓臉 + 標籤。點一下選取，再點一次取消。
   - 選中的圓臉放大、加外框，標籤加粗；其他四個變淡。選中的那格不加底色。
-- 照片：`<input type="file" accept="image/*" multiple>`（不加 `capture`，Android 才會讓使用者選相簿或相機）。每篇最多 4 張；滿 4 張時隱藏「加照片」按鈕。一次選超過剩下的張數時，只加入前面幾張並提示 `Only 4 photos per entry`。
+- 照片：`<input type="file" accept="image/*,.heic,.heif" multiple>`（不加 `capture`，Android 才會讓使用者選相簿或相機；明列 `.heic` / `.heif`，Windows 的選檔視窗才會顯示這些檔案）。每篇最多 4 張；滿 4 張時隱藏「加照片」按鈕。一次選超過剩下的張數時，只加入前面幾張並提示 `Only 4 photos per entry`。
   - 照片以 4 格正方形縮圖顯示，每張右上角有移除（X）按鈕。
   - 加入時就壓縮成 `blob` 與 `thumb`（規格見資料模型），依 EXIF 轉正。優先用 `createImageBitmap`，瀏覽器不支援或失敗時改用 `<img>` 解碼。
+  - 支援格式：瀏覽器能顯示的都可以（JPEG、PNG、WebP、GIF 取第一格、AVIF、BMP 等）；不論原本格式，存的都是 JPEG。
+  - HEIC / HEIF（iPhone 照片）：瀏覽器自己能解（Safari）就直接用；不能時（Chrome、Edge、Firefox）用 `heic-to`（內含 libheif，LGPL-3.0）先轉成 JPEG 再處理。
+    - `heic-to` 約 3 MB，只在第一次遇到 HEIC 時才下載，之後快取起來可離線使用；它是獨立的檔案（以 `?url` 匯入，檔名只跟內容有關，不會每次部署都改名），不放進主程式，也不放進安裝時的預先快取。
+    - 處理照片時「加照片」方格顯示 `Processing…`。
+    - 第一次遇到 HEIC 但沒有網路時，提示 `HEIC photos need an internet connection the first time.`
   - 新加入或移除的照片在按 `Save` 時才寫進資料庫；放棄變更時不留下任何照片。
 - 草稿包含日期、心情、標題、內文、標籤，不包含照片（照片太大不放 `localStorage`）。
 - 頂部列：左側關閉（X）、標題 `New entry` / `Edit entry`、右側 `Save`。
