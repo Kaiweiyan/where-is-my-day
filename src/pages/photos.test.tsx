@@ -10,6 +10,10 @@ import { renderAt, withFreshApp } from '../test/app';
 vi.mock('../lib/images', () => ({
   processImage: async (file: File) => {
     if (file.name.startsWith('broken')) throw new Error('decode failed');
+    if (file.name.startsWith('offline-heic')) {
+      const { HeicUnavailableError } = await import('../lib/heic');
+      throw new HeicUnavailableError('offline');
+    }
     return {
       blob: new Blob([`full ${file.name}`]),
       thumb: new Blob([`thumb ${file.name}`]),
@@ -85,6 +89,26 @@ describe('editor photos', () => {
     const [entry] = await db.entries.toArray();
     expect(entry.photoIds).toHaveLength(3);
     expect((await getPhotos(entry)).map((p) => p.width)).toEqual([1, 3, 4]);
+  });
+
+  it('explains that HEIC needs the network the first time', async () => {
+    const user = userEvent.setup();
+    renderAt('/new');
+    await user.upload(
+      await screen.findByLabelText('Add photo', { selector: 'input' }),
+      file('offline-heic.heic'),
+    );
+    expect(await screen.findByRole('status')).toHaveTextContent(
+      'HEIC photos need an internet connection the first time.',
+    );
+  });
+
+  it('offers .heic and .heif files in the file picker', async () => {
+    renderAt('/new');
+    expect(await screen.findByLabelText('Add photo', { selector: 'input' })).toHaveAttribute(
+      'accept',
+      'image/*,.heic,.heif',
+    );
   });
 
   it('reports an image it cannot read', async () => {

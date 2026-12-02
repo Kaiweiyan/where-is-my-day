@@ -1,6 +1,7 @@
 import { ImagePlus, X } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { PHOTOS_MAX, type PhotoData } from '../data/entries';
+import { HeicUnavailableError } from '../lib/heic';
 import { processImage } from '../lib/images';
 import { uuid } from '../lib/uuid';
 import { t } from '../strings';
@@ -28,8 +29,8 @@ export function PhotoField({ photos, onChange }: Props) {
           const img = await processImage(file);
           const photo: PhotoData = { id: uuid(), ...img, createdAt: Date.now() };
           onChange((list) => (list.length < PHOTOS_MAX ? [...list, photo] : list));
-        } catch {
-          setNotice(t.photoFailed);
+        } catch (e) {
+          setNotice(e instanceof HeicUnavailableError ? t.heicNeedsNetwork : t.photoFailed);
         }
       }
     } finally {
@@ -65,14 +66,14 @@ export function PhotoField({ photos, onChange }: Props) {
             aria-busy={busy}
           >
             <ImagePlus size={24} aria-hidden="true" />
-            <span>{t.addPhoto}</span>
+            <span>{busy ? t.processingPhotos : t.addPhoto}</span>
           </button>
         )}
       </div>
       <input
         ref={inputRef}
         type="file"
-        accept="image/*"
+        accept="image/*,.heic,.heif"
         multiple
         hidden
         aria-label={t.addPhoto}

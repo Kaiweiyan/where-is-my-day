@@ -1,5 +1,7 @@
 // Photo compression in the browser (spec: 資料模型 → Photo).
 
+import { heicToJpeg, looksLikeHeic } from './heic';
+
 export const PHOTO_MAX_EDGE = 1600;
 export const THUMB_MAX_EDGE = 300;
 const JPEG_QUALITY = 0.8;
@@ -57,6 +59,19 @@ async function decode(file: Blob): Promise<Decoded> {
   }
 }
 
+/** Native decoding first; HEIC / HEIF the browser can't read goes through heic-to. */
+async function decodeAny(file: Blob): Promise<Decoded> {
+  try {
+    const image = await decode(file);
+    if (image.width && image.height) return image;
+    image.close();
+  } catch {
+    // fall through
+  }
+  if (await looksLikeHeic(file)) return decode(await heicToJpeg(file));
+  throw new Error('Could not decode image');
+}
+
 function encode(source: CanvasImageSource, width: number, height: number): Promise<Blob> {
   const canvas = document.createElement('canvas');
   canvas.width = width;
@@ -79,9 +94,8 @@ function encode(source: CanvasImageSource, width: number, height: number): Promi
  * Uses createImageBitmap when it works, else an <img> (older Safari).
  */
 export async function processImage(file: Blob): Promise<ProcessedImage> {
-  const image = await decode(file);
+  const image = await decodeAny(file);
   try {
-    if (!image.width || !image.height) throw new Error('Empty image');
     const full = fit(image.width, image.height, PHOTO_MAX_EDGE);
     const small = fit(image.width, image.height, THUMB_MAX_EDGE);
     const [blob, thumb] = await Promise.all([

@@ -60,6 +60,8 @@ export const t = {
   removePhoto: 'Remove photo',
   photoLimit: 'Only 4 photos per entry',
   photoFailed: "Couldn't read that image",
+  processingPhotos: 'Processing…',
+  heicNeedsNetwork: 'HEIC photos need an internet connection the first time.',
   photoOf: (i: number, n: number) => `${i} / ${n}`,
   previousPhoto: 'Previous photo',
   nextPhoto: 'Next photo',
