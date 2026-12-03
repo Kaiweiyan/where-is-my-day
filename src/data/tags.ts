@@ -26,20 +26,21 @@ export function normalizeTags(tags: string[]): string[] {
   return out.slice(0, TAGS_MAX);
 }
 
-/** Every tag used by the given entries, most used first, one spelling per tag. */
-export function collectTags(entries: Entry[]): string[] {
-  const counts = new Map<string, { tag: string; n: number }>();
+/** How many of the given entries use each tag, most used first, one spelling per tag. */
+export function countTags(entries: Entry[]): { tag: string; count: number }[] {
+  const counts = new Map<string, { tag: string; count: number }>();
   for (const e of entries) {
     for (const tag of e.tags ?? []) {
       const found = counts.get(tagKey(tag));
-      if (found) found.n++;
-      else counts.set(tagKey(tag), { tag, n: 1 });
+      if (found) found.count++;
+      else counts.set(tagKey(tag), { tag, count: 1 });
     }
   }
-  return [...counts.values()]
-    .sort((a, b) => b.n - a.n || a.tag.localeCompare(b.tag))
-    .map((c) => c.tag);
+  return [...counts.values()].sort((a, b) => b.count - a.count || a.tag.localeCompare(b.tag));
 }
+
+/** Every tag used by the given entries, most used first, one spelling per tag. */
+export const collectTags = (entries: Entry[]): string[] => countTags(entries).map((c) => c.tag);
 
 /** Tags used by entries outside the trash. */
 export async function listTags(): Promise<string[]> {
