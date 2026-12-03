@@ -1,15 +1,26 @@
 import { describe, expect, it } from 'vitest';
-import { swipeDirection } from './swipe';
+import { decideSwipe, lockAxis } from './swipe';
 
-describe('swipeDirection', () => {
-  it('reads left as next and right as previous', () => {
-    expect(swipeDirection(-80, 10)).toBe('next');
-    expect(swipeDirection(80, -10)).toBe('prev');
+describe('lockAxis', () => {
+  it('waits for 8px, then picks the dominant direction', () => {
+    expect(lockAxis(5, 3)).toBeNull();
+    expect(lockAxis(-12, 4)).toBe('h');
+    expect(lockAxis(6, -20)).toBe('v');
+  });
+});
+
+describe('decideSwipe', () => {
+  it('changes month past a quarter of the width', () => {
+    expect(decideSwipe(-90, 320, 1000)).toBe('next');
+    expect(decideSwipe(90, 320, 1000)).toBe('prev');
   });
 
-  it('ignores short moves and mostly vertical ones', () => {
-    expect(swipeDirection(-30, 0)).toBeNull();
-    expect(swipeDirection(-80, 60)).toBeNull(); // 80 is not more than 1.5 × 60
-    expect(swipeDirection(-100, 60)).toBe('next');
+  it('snaps back on a short, slow drag', () => {
+    expect(decideSwipe(-60, 320, 1000)).toBeNull();
+  });
+
+  it('accepts a short but quick flick, not a tiny one', () => {
+    expect(decideSwipe(-40, 320, 50)).toBe('next'); // 0.8 px/ms
+    expect(decideSwipe(-20, 320, 10)).toBeNull(); // under 30px
   });
 });

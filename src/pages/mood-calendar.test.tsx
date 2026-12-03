@@ -167,7 +167,9 @@ describe('calendar swipe', () => {
     const grid = document.querySelector('.calendar')!;
     swipe(grid, -120);
     expect(await screen.findByRole('heading', { name: 'December 2026' })).toBeInTheDocument();
+    // a swipe during the previous one's slide is ignored, so wait for each month
     swipe(grid, 120);
+    expect(await screen.findByRole('heading', { name: 'November 2026' })).toBeInTheDocument();
     swipe(grid, 120);
     expect(await screen.findByRole('heading', { name: 'October 2026' })).toBeInTheDocument();
     swipe(grid, -60, 200); // scrolling down, not a swipe

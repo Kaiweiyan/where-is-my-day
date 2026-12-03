@@ -1,6 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { ChevronLeft, ChevronRight, Plus } from 'lucide-react';
-import { useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { MoodFace } from '../components/MoodFace';
 import type { Entry } from '../data/db';
@@ -18,10 +17,18 @@ import {
   todayISO,
   WEEKDAY_INITIALS,
 } from '../lib/dates';
-import { swipeDirection } from '../lib/swipe';
+import { useMonthSwipe } from '../lib/useMonthSwipe';
 import { t } from '../strings';
 
 const DAY_FACE = 32;
+const CELLS = 6 * 7;
+
+/** Always six weeks, so every month is the same height (no jump when changing months). */
+function sixWeeks(month: string): (string | null)[] {
+  const cells = monthGrid(month);
+  while (cells.length < CELLS) cells.push(null);
+  return cells;
+}
 
 export function CalendarPage() {
   const navigate = useNavigate();
@@ -32,7 +39,12 @@ export function CalendarPage() {
   const dayParam = params.get('day');
   const selected = isISODate(dayParam) && monthOf(dayParam) === month ? dayParam : null;
 
-  const entries = useLiveQuery(() => listEntriesBetween(`${month}-01`, `${month}-31`), [month]);
+  // the neighbours are rendered too, so a swipe shows them while dragging
+  const months = [addMonths(month, -1), month, addMonths(month, 1)];
+  const entries = useLiveQuery(
+    () => listEntriesBetween(`${addMonths(month, -1)}-01`, `${addMonths(month, 1)}-31`),
+    [month],
+  );
   const byDay = new Map<string, Entry[]>();
   for (const e of entries ?? []) {
     const list = byDay.get(e.date);
@@ -55,23 +67,9 @@ export function CalendarPage() {
 
   const dayEntries = selected ? (byDay.get(selected) ?? []) : [];
 
-  // Touch: swipe left for the next month, right for the previous one.
-  const touchStart = useRef<{ x: number; y: number } | null>(null);
-  const [slide, setSlide] = useState<'next' | 'prev' | null>(null);
-  const onTouchStart = (e: React.TouchEvent) => {
-    const t0 = e.touches[0];
-    touchStart.current = e.touches.length === 1 ? { x: t0.clientX, y: t0.clientY } : null;
-  };
-  const onTouchEnd = (e: React.TouchEvent) => {
-    const start = touchStart.current;
-    touchStart.current = null;
-    if (!start) return;
-    const end = e.changedTouches[0];
-    const dir = swipeDirection(end.clientX - start.x, end.clientY - start.y);
-    if (!dir) return;
-    setSlide(dir);
-    go({ month: addMonths(month, dir === 'next' ? 1 : -1) });
-  };
+  const { viewport, track, handlers } = useMonthSwipe(month, (dir) =>
+    go({ month: addMonths(month, dir === 'next' ? 1 : -1) }),
+  );
 
   return (
     <>
@@ -104,32 +102,43 @@ export function CalendarPage() {
         </div>
       </header>
 
-      <div className="card calendar" onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
+      <div className="card calendar" {...handlers}>
         <div className="calendar-weekdays" aria-hidden="true">
           {WEEKDAY_INITIALS.map((d, i) => (
             <span key={i}>{d}</span>
           ))}
         </div>
-        <div
-          key={month}
-          className={slide ? `calendar-grid slide-${slide}` : 'calendar-grid'}
-          onAnimationEnd={() => setSlide(null)}
-        >
-          {monthGrid(month).map((date, i) =>
-            date ? (
-              <DayCell
-                key={date}
-                date={date}
-                entries={byDay.get(date) ?? []}
-                isToday={date === today}
-                isFuture={date > today}
-                isSelected={date === selected}
-                onClick={() => onDay(date)}
-              />
-            ) : (
-              <span key={`pad-${i}`} />
-            ),
-          )}
+        <div className="calendar-viewport" ref={viewport}>
+          <div className="calendar-track" ref={track}>
+            {months.map((m) => {
+              const current = m === month;
+              return (
+                // only the middle month can be used; the others are just seen while swiping
+                <div
+                  key={m}
+                  className="calendar-grid"
+                  aria-hidden={current ? undefined : true}
+                  inert={!current}
+                >
+                  {sixWeeks(m).map((date, i) =>
+                    date ? (
+                      <DayCell
+                        key={date}
+                        date={date}
+                        entries={byDay.get(date) ?? []}
+                        isToday={date === today}
+                        isFuture={date > today}
+                        isSelected={date === selected}
+                        onClick={() => onDay(date)}
+                      />
+                    ) : (
+                      <span key={`pad-${i}`} className="day-pad" />
+                    ),
+                  )}
+                </div>
+              );
+            })}
+          </div>
         </div>
       </div>
 
