@@ -1542,3 +1542,258 @@ button.collage-cell:focus-visible {
 .trash-notice {
   margin: 0 0 12px;
 }
+
+/* Stats */
+.stats-tiles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.stats-tile {
+  margin: 0;
+  padding: 12px 14px;
+}
+
+.stats-tile b {
+  display: block;
+  font-size: 28px;
+  font-weight: 800;
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+}
+
+.stats-tile b small {
+  margin-left: 4px;
+  color: var(--sub);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.stats-tile span {
+  color: var(--sub);
+  font-size: 13px;
+}
+
+.stats-caption {
+  margin: 6px 0 16px;
+  color: var(--sub);
+  font-size: 12px;
+  text-align: right;
+}
+
+.stats-period {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.segmented {
+  display: flex;
+  flex: none;
+  padding: 3px;
+  border: 0.5px solid var(--line);
+  border-radius: var(--btn-radius);
+  background: var(--card);
+}
+
+.segmented button {
+  padding: 5px 14px;
+  border: 0;
+  border-radius: var(--btn-radius);
+  background: transparent;
+  color: var(--sub);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.segmented button[aria-pressed='true'] {
+  background: var(--acc);
+  color: var(--on-acc);
+}
+
+.stats-period-nav {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+
+.stats-period-nav .icon-btn {
+  width: 36px;
+  height: 36px;
+  color: var(--sub);
+}
+
+.stats-period-nav h2 {
+  margin: 0;
+  overflow: hidden;
+  font-size: 15px;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.stats-card h3 {
+  margin: 0 0 10px;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.stats-card h3 small {
+  color: var(--sub);
+  font-size: inherit;
+  font-weight: 600;
+}
+
+.stats-empty,
+.stats-note {
+  margin: 0;
+  color: var(--sub);
+  font-size: 13px;
+}
+
+.stats-note {
+  margin-top: 8px;
+}
+
+.mood-chart {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr);
+  gap: 8px;
+}
+
+.mood-chart-faces {
+  position: relative;
+}
+
+.mood-chart-faces span {
+  position: absolute;
+  left: 0;
+  display: flex;
+}
+
+.mood-chart-plot {
+  display: block;
+  width: 100%;
+  overflow: visible;
+}
+
+.mood-chart-grid {
+  stroke: var(--line);
+  stroke-width: 1;
+}
+
+.mood-chart-label {
+  fill: var(--sub);
+  font-size: 11px;
+}
+
+.mood-bar {
+  display: flex;
+  overflow: hidden;
+  height: 14px;
+  margin-bottom: 12px;
+  border-radius: 999px;
+}
+
+.mood-bar span {
+  flex-basis: 0;
+}
+
+.mood-legend {
+  display: flex;
+  justify-content: space-between;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.mood-legend li {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-width: 40px;
+}
+
+.mood-legend b {
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+}
+
+.mood-legend span {
+  color: var(--sub);
+  font-size: 12px;
+}
+
+.top-tags {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.top-tags a {
+  display: grid;
+  grid-template-columns: minmax(0, 7.5em) minmax(0, 1fr) 2.5em;
+  align-items: center;
+  gap: 10px;
+  min-height: 36px;
+  color: inherit;
+  font-size: 14px;
+  text-decoration: none;
+}
+
+.top-tag-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.top-tag-bar i {
+  display: block;
+  height: 8px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--acc) 55%, transparent);
+}
+
+.top-tag-count {
+  color: var(--sub);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.year-pixels {
+  display: grid;
+  grid-template-columns: 12px repeat(31, minmax(0, 1fr));
+  gap: 1.5px;
+}
+
+.px {
+  aspect-ratio: 1;
+  border-radius: 2px;
+}
+
+.px-empty {
+  background: color-mix(in srgb, var(--line) 60%, transparent);
+}
+
+.px-written {
+  background: color-mix(in srgb, var(--sub) 35%, transparent);
+}
+
+.px-future {
+  box-shadow: inset 0 0 0 0.8px var(--line);
+}
+
+.px-label {
+  overflow: visible;
+  color: var(--sub);
+  font-size: 9px;
+  line-height: 1.2;
+  text-align: center;
+  white-space: nowrap;
+}

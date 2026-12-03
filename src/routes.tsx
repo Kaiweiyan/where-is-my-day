@@ -7,6 +7,7 @@ import { EntryPage } from './pages/EntryPage';
 import { NotFound } from './pages/NotFound';
 import { SearchPage } from './pages/SearchPage';
 import { SettingsPage } from './pages/SettingsPage';
+import { StatsPage } from './pages/StatsPage';
 import { TimelinePage } from './pages/TimelinePage';
 import { TrashPage } from './pages/TrashPage';
 
@@ -16,6 +17,7 @@ export const routes: RouteObject[] = [
     children: [
       { path: '/', element: <TimelinePage /> },
       { path: '/calendar', element: <CalendarPage /> },
+      { path: '/stats', element: <StatsPage /> },
       { path: '/settings', element: <SettingsPage /> },
     ],
   },
