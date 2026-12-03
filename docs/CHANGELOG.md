@@ -3,14 +3,17 @@
 這份文件記錄每次版本更新的修改內容。
 
 - 格式參考 [Keep a Changelog](https://keepachangelog.com/zh-TW/1.1.0/)
+- 每次 push 上線都是一個新版本，標題用版本號 `## [X.Y.Z] - 上線日期`（規則見 `spec.md` 專案規則第 9 條）
 - 版本號格式 `X.Y.Z`，對應 `package.json` 的 `version`：
   - `X` 正式版（`0` 代表還沒正式發布）
-  - `Y` 大改動
-  - `Z` 小改動
+  - `Y` 新增或改變功能、畫面
+  - `Z` 修正或很小的調整
 - 每個版本在 git 打上 `vX.Y.Z` tag
 - 分類：`Added` 新增、`Changed` 變更、`Fixed` 修正、`Removed` 移除
 
-## [Unreleased]
+## [0.3.0] - 2026-12-03
+
+0.2.0 之後陸續上線的改動，這次補上版本號：iPhone 支援、HEIC 照片、月曆左右滑動、每天一篇、首頁保留捲動位置等。
 
 ### Added
 
