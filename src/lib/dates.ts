@@ -69,4 +69,4 @@ export function monthGrid(month: string): (string | null)[] {
   return cells;
 }
 
-export const WEEKDAY_INITIALS = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
+export const WEEKDAY_SHORT = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];

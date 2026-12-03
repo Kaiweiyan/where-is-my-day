@@ -15,7 +15,7 @@ import {
   monthGrid,
   monthOf,
   todayISO,
-  WEEKDAY_INITIALS,
+  WEEKDAY_SHORT,
 } from '../lib/dates';
 import { useMonthSwipe } from '../lib/useMonthSwipe';
 import { t } from '../strings';
@@ -104,8 +104,8 @@ export function CalendarPage() {
 
       <div className="card calendar" {...handlers}>
         <div className="calendar-weekdays" aria-hidden="true">
-          {WEEKDAY_INITIALS.map((d, i) => (
-            <span key={i}>{d}</span>
+          {WEEKDAY_SHORT.map((d) => (
+            <span key={d}>{d}</span>
           ))}
         </div>
         <div className="calendar-viewport" ref={viewport}>
