@@ -11,6 +11,12 @@
 - 每個版本在 git 打上 `vX.Y.Z` tag
 - 分類：`Added` 新增、`Changed` 變更、`Fixed` 修正、`Removed` 移除
 
+## [0.3.2] - 2026-12-03
+
+### Changed
+
+- 月曆星期列改成三個字母的縮寫（Sun、Mon…）
+
 ## [0.3.1] - 2026-12-03
 
 ### Changed
