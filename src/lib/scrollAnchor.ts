@@ -57,7 +57,8 @@ export function useScrollAnchor(key: string, ready: boolean): void {
     const record = () => {
       if (settling) return;
       const cards = readCards();
-      if (cards.length === 0) return; // page already gone, or nothing to anchor to
+      // page already gone or hidden (another tab shown), or nothing to anchor to
+      if (cards.every((c) => c.bottom === c.top)) return;
       const anchor = pickAnchor(cards);
       saved.set(key, {
         id: anchor?.id ?? null,

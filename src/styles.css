@@ -1798,7 +1798,8 @@ button.collage-cell:focus-visible {
   white-space: nowrap;
 }
 
-/* Tab swipe: the neighbouring tab shown beside the current one while dragging */
+/* Tab panes: all four tabs stay mounted; only the shown one is in the page. While swiping,
+   the neighbours are shown beside it (data-peek), each scrolled on its own. */
 .tabs-layout {
   /* a page pushed sideways must not widen the page, or phone browsers zoom out to fit it */
   overflow-x: hidden;
@@ -1806,19 +1807,26 @@ button.collage-cell:focus-visible {
   touch-action: pan-y pinch-zoom; /* vertical scrolling and zoom stay with the browser */
 }
 
-.tab-preview {
+.tab-pane:not(.is-shown) {
   position: fixed;
   top: 0;
   bottom: 0;
+  left: 0;
   z-index: 5;
+  display: none;
+  width: 100%;
   overflow: hidden;
   background-color: var(--bg);
   background-image: var(--bg-pattern);
   background-size: 14px 14px;
+}
+
+.tab-pane[data-peek] {
+  display: block;
   will-change: transform;
 }
 
-.tab-preview-scroll {
+.tab-pane:not(.is-shown) > .tab-pane-scroll {
   position: absolute;
   inset: 0;
   overflow: hidden;
