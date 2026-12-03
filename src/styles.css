@@ -1513,3 +1513,38 @@ button.collage-cell:focus-visible {
 .install-done svg {
   color: var(--acc);
 }
+
+/* Calendar swipe */
+.calendar {
+  overflow: hidden;
+  touch-action: pan-y; /* vertical scrolling stays with the browser; horizontal swipes are ours */
+}
+
+.calendar-grid.slide-next {
+  animation: cal-from-right 0.2s ease-out;
+}
+
+.calendar-grid.slide-prev {
+  animation: cal-from-left 0.2s ease-out;
+}
+
+@keyframes cal-from-right {
+  from {
+    transform: translateX(30%);
+    opacity: 0;
+  }
+}
+
+@keyframes cal-from-left {
+  from {
+    transform: translateX(-30%);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .calendar-grid.slide-next,
+  .calendar-grid.slide-prev {
+    animation: none;
+  }
+}

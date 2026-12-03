@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { createEntry, entryLabel, getEntry, listEntries } from '../data/entries';
@@ -147,5 +147,25 @@ describe('missing mood on the timeline', () => {
   it('asks "How was your day?" in the editor', async () => {
     renderAt('/new');
     expect(await screen.findByRole('group', { name: 'How was your day?' })).toBeInTheDocument();
+  });
+});
+
+describe('calendar swipe', () => {
+  const swipe = (el: Element, dx: number, dy = 0) => {
+    fireEvent.touchStart(el, { touches: [{ clientX: 200, clientY: 300 }] });
+    fireEvent.touchEnd(el, { changedTouches: [{ clientX: 200 + dx, clientY: 300 + dy }] });
+  };
+
+  it('changes month with horizontal swipes and ignores vertical ones', async () => {
+    renderAt('/calendar?month=2026-11');
+    await screen.findByRole('heading', { name: 'November 2026' });
+    const grid = document.querySelector('.calendar')!;
+    swipe(grid, -120);
+    expect(await screen.findByRole('heading', { name: 'December 2026' })).toBeInTheDocument();
+    swipe(grid, 120);
+    swipe(grid, 120);
+    expect(await screen.findByRole('heading', { name: 'October 2026' })).toBeInTheDocument();
+    swipe(grid, -60, 200); // scrolling down, not a swipe
+    expect(screen.getByRole('heading', { name: 'October 2026' })).toBeInTheDocument();
   });
 });

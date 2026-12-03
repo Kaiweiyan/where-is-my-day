@@ -1,5 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { ChevronLeft, ChevronRight, Plus } from 'lucide-react';
+import { useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { MoodFace } from '../components/MoodFace';
 import type { Entry } from '../data/db';
@@ -17,6 +18,7 @@ import {
   todayISO,
   WEEKDAY_INITIALS,
 } from '../lib/dates';
+import { swipeDirection } from '../lib/swipe';
 import { t } from '../strings';
 
 const DAY_FACE = 32;
@@ -51,6 +53,24 @@ export function CalendarPage() {
 
   const dayEntries = selected ? (byDay.get(selected) ?? []) : [];
 
+  // Touch: swipe left for the next month, right for the previous one.
+  const touchStart = useRef<{ x: number; y: number } | null>(null);
+  const [slide, setSlide] = useState<'next' | 'prev' | null>(null);
+  const onTouchStart = (e: React.TouchEvent) => {
+    const t0 = e.touches[0];
+    touchStart.current = e.touches.length === 1 ? { x: t0.clientX, y: t0.clientY } : null;
+  };
+  const onTouchEnd = (e: React.TouchEvent) => {
+    const start = touchStart.current;
+    touchStart.current = null;
+    if (!start) return;
+    const end = e.changedTouches[0];
+    const dir = swipeDirection(end.clientX - start.x, end.clientY - start.y);
+    if (!dir) return;
+    setSlide(dir);
+    go({ month: addMonths(month, dir === 'next' ? 1 : -1) });
+  };
+
   return (
     <>
       <header className="calendar-header">
@@ -82,13 +102,17 @@ export function CalendarPage() {
         </div>
       </header>
 
-      <div className="card calendar">
+      <div className="card calendar" onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
         <div className="calendar-weekdays" aria-hidden="true">
           {WEEKDAY_INITIALS.map((d, i) => (
             <span key={i}>{d}</span>
           ))}
         </div>
-        <div className="calendar-grid">
+        <div
+          key={month}
+          className={slide ? `calendar-grid slide-${slide}` : 'calendar-grid'}
+          onAnimationEnd={() => setSlide(null)}
+        >
           {monthGrid(month).map((date, i) =>
             date ? (
               <DayCell
