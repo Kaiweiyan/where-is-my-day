@@ -1,4 +1,4 @@
-// Calendar swipe rules (spec: 月曆 → 左右滑動).
+// Swipe rules shared by the calendar (spec: 月曆 → 左右滑動) and the tabs (spec: 版面 → 分頁左右滑動).
 
 export const LOCK_PX = 8;
 const DISTANCE_RATIO = 0.25;
@@ -21,4 +21,15 @@ export function decideSwipe(dx: number, width: number, ms: number): 'next' | 'pr
   const flick = Math.abs(dx) >= FLICK_PX && Math.abs(dx) / Math.max(ms, 1) > FLICK_PX_PER_MS;
   if (!far && !flick) return null;
   return dx < 0 ? 'next' : 'prev';
+}
+
+/** Tab swipes ignore touches that start this close to a screen edge (Safari's back gesture). */
+export const EDGE_PX = 20;
+
+/** Where there is no page to go to, the page follows the finger only this much. */
+const RESIST = 1 / 3;
+
+/** How far the page moves for a drag of `dx`, slowed down towards a side with no page. */
+export function resist(dx: number, hasPrev: boolean, hasNext: boolean): number {
+  return (dx > 0 && !hasPrev) || (dx < 0 && !hasNext) ? dx * RESIST : dx;
 }

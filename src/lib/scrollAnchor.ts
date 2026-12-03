@@ -2,7 +2,7 @@
 // The position is remembered as "this card, this far from the top of the screen", so it survives
 // entries changing height or photos loading late; plain scrollY is only a fallback.
 
-import { useLayoutEffect } from 'react';
+import { createContext, useContext, useLayoutEffect } from 'react';
 import { useLocation } from 'react-router';
 
 interface Saved {
@@ -23,6 +23,15 @@ export function pickAnchor(cards: CardBox[]): { id: string; offset: number } | n
   return card ? { id: card.id, offset: card.top } : null;
 }
 
+/** The key the timeline remembers its position under. */
+export const TIMELINE_ANCHOR = 'timeline';
+
+/**
+ * True inside a page shown only as a preview while swiping between tabs: such a page must not
+ * scroll the window or overwrite the remembered position.
+ */
+export const TabPreviewContext = createContext(false);
+
 const saved = new Map<string, Saved>();
 const SETTLE_MS = 2000;
 const CARD = '[data-entry-id]';
@@ -39,8 +48,9 @@ function readCards(): CardBox[] {
  * next time it is shown, once `ready` (its content is on screen).
  */
 export function useScrollAnchor(key: string, ready: boolean): void {
+  const preview = useContext(TabPreviewContext);
   useLayoutEffect(() => {
-    if (!ready) return;
+    if (!ready || preview) return;
     let settling = false;
     let frame = 0;
 
@@ -100,7 +110,27 @@ export function useScrollAnchor(key: string, ready: boolean): void {
       cancelAnimationFrame(frame);
       window.removeEventListener('scroll', onScroll);
     };
-  }, [key, ready]);
+  }, [key, ready, preview]);
+}
+
+/**
+ * Scrolls `box`, a preview of the page saved under `key`, to the remembered spot. Returns false
+ * while the page's cards haven't loaded yet, so the caller can try again.
+ */
+export function scrollPreviewTo(key: string, box: HTMLElement): boolean {
+  const target = saved.get(key);
+  if (!target) return true;
+  if (!box.querySelector(CARD)) return false;
+  const el = target.id
+    ? box.querySelector<HTMLElement>(`[data-entry-id="${target.id}"]`) // ids are UUIDs
+    : null;
+  box.scrollTop = el
+    ? box.scrollTop +
+      el.getBoundingClientRect().top -
+      box.getBoundingClientRect().top -
+      target.offset
+    : target.scrollY;
+  return true;
 }
 
 /**

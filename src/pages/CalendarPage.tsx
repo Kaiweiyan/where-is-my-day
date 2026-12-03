@@ -102,7 +102,8 @@ export function CalendarPage() {
         </div>
       </header>
 
-      <div className="card calendar" {...handlers}>
+      {/* data-own-swipe: swiping here changes the month, not the tab */}
+      <div className="card calendar" data-own-swipe {...handlers}>
         <div className="calendar-weekdays" aria-hidden="true">
           {WEEKDAY_SHORT.map((d) => (
             <span key={d}>{d}</span>

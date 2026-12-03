@@ -1797,3 +1797,29 @@ button.collage-cell:focus-visible {
   text-align: center;
   white-space: nowrap;
 }
+
+/* Tab swipe: the neighbouring tab shown beside the current one while dragging */
+.tabs-layout {
+  /* a page pushed sideways must not widen the page, or phone browsers zoom out to fit it */
+  overflow-x: hidden;
+  overflow-x: clip;
+  touch-action: pan-y pinch-zoom; /* vertical scrolling and zoom stay with the browser */
+}
+
+.tab-preview {
+  position: fixed;
+  top: 0;
+  bottom: 0;
+  z-index: 5;
+  overflow: hidden;
+  background-color: var(--bg);
+  background-image: var(--bg-pattern);
+  background-size: 14px 14px;
+  will-change: transform;
+}
+
+.tab-preview-scroll {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
