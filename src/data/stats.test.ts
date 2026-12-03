@@ -63,7 +63,14 @@ describe('streaks', () => {
   });
 
   it('finds the longest run across months and ignores future days', () => {
-    const dates = ['2026-10-30', '2026-10-31', '2026-11-01', '2026-11-05', '2026-12-04', '2026-12-05'];
+    const dates = [
+      '2026-10-30',
+      '2026-10-31',
+      '2026-11-01',
+      '2026-11-05',
+      '2026-12-04',
+      '2026-12-05',
+    ];
     expect(streaks(dates, today)).toEqual({ current: 0, longest: 3 });
   });
 

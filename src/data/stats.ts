@@ -25,7 +25,10 @@ export function dayMoods(entries: Entry[]): Map<string, Mood | null> {
  * Days in a row with entries. `current` counts back from today, or from yesterday while today
  * is still unwritten. Entries dated after today don't count.
  */
-export function streaks(dates: Iterable<string>, today: string): { current: number; longest: number } {
+export function streaks(
+  dates: Iterable<string>,
+  today: string,
+): { current: number; longest: number } {
   const days = new Set([...dates].filter((d) => d <= today));
   let longest = 0;
   let run = 0;
@@ -44,8 +47,7 @@ export function streaks(dates: Iterable<string>, today: string): { current: numb
   return { current, longest };
 }
 
-export const photoCount = (entries: Entry[]) =>
-  entries.reduce((n, e) => n + e.photoIds.length, 0);
+export const photoCount = (entries: Entry[]) => entries.reduce((n, e) => n + e.photoIds.length, 0);
 
 /** A period of whole days, both ends included. */
 export interface Period {
@@ -58,7 +60,10 @@ export const monthPeriod = (month: string): Period => ({
   to: addDays(`${month}-01`, new Date(+month.slice(0, 4), +month.slice(5, 7), 0).getDate() - 1),
 });
 
-export const yearPeriod = (year: string): Period => ({ from: `${year}-01-01`, to: `${year}-12-31` });
+export const yearPeriod = (year: string): Period => ({
+  from: `${year}-01-01`,
+  to: `${year}-12-31`,
+});
 
 const inPeriod = (date: string, p: Period) => date >= p.from && date <= p.to;
 
