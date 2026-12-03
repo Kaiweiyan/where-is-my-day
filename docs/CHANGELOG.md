@@ -11,6 +11,12 @@
 - 每個版本在 git 打上 `vX.Y.Z` tag
 - 分類：`Added` 新增、`Changed` 變更、`Fixed` 修正、`Removed` 移除
 
+## [0.4.1] - 2026-12-04
+
+### Changed
+
+- 在 Journal、Calendar、Stats、Settings 四個分頁上左右滑動可以換頁，畫面跟著手指移動（月曆格子上仍是換月份）
+
 ## [0.4.0] - 2026-12-03
 
 ### Added
