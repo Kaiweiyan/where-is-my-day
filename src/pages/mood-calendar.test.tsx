@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { createEntry, entryLabel, getEntry, listEntries } from '../data/entries';
 import { monthGrid, todayISO } from '../lib/dates';
-import { renderAt, withFreshApp } from '../test/app';
+import { addRestoredEntry, renderAt, withFreshApp } from '../test/app';
 
 withFreshApp();
 
@@ -56,9 +56,10 @@ describe('calendar', () => {
     // distinct createdAt values so "newest" is well defined even on a fast machine
     let clock = Date.UTC(2026, 10, 28);
     const now = vi.spyOn(Date, 'now').mockImplementation(() => (clock += 1000));
+    // several entries on one day only come from a restored backup
     for (const mood of ['rad', 'good', 'meh', 'bad', 'awful'] as const)
-      await createEntry({ date: '2026-11-27', title: mood, content: '', mood });
-    await createEntry({ date: '2026-11-27', title: 'newest, no mood', content: '' });
+      await addRestoredEntry({ date: '2026-11-27', title: mood, mood, createdAt: Date.now() });
+    await addRestoredEntry({ date: '2026-11-27', title: 'newest, no mood', createdAt: Date.now() });
     await createEntry({ date: '2026-11-03', title: 'plain', content: '' });
     now.mockRestore();
     renderAt('/calendar?month=2026-11');
@@ -78,25 +79,29 @@ describe('calendar', () => {
     expect(empty.querySelector('.day-empty svg')).not.toBeNull();
   });
 
-  it('lists a day with entries and opens one', async () => {
+  it('opens the entry of a day that has one', async () => {
     const user = userEvent.setup();
-    const id = await createEntry({
-      date: '2026-11-27',
-      title: '',
-      content: '\nFirst line\nSecond',
-    });
+    const id = await createEntry({ date: '2026-11-27', title: 'Only one', content: '' });
     const router = renderAt('/calendar?month=2026-11');
     // wait for the count in the name: before the entries load, the day still looks empty
     await user.click(
       await screen.findByRole('button', { name: 'Friday, November 27, 2026, 1 entry' }),
     );
-    const list = screen.getByRole('region', { name: 'Friday, November 27, 2026' });
-    expect(within(list).getByRole('link', { name: 'Add' })).toHaveAttribute(
-      'href',
-      '/new?date=2026-11-27',
-    );
-    await user.click(within(list).getByText('First line'));
     await waitFor(() => expect(router.state.location.pathname).toBe(`/entry/${id}`));
+  });
+
+  it('lists the entries of a day that has several (after a restore)', async () => {
+    const user = userEvent.setup();
+    await addRestoredEntry({ id: 'a', date: '2026-11-27', title: '', content: '\nFirst line' });
+    await addRestoredEntry({ id: 'b', date: '2026-11-27', title: 'Second' });
+    const router = renderAt('/calendar?month=2026-11');
+    await user.click(
+      await screen.findByRole('button', { name: 'Friday, November 27, 2026, 2 entries' }),
+    );
+    const list = screen.getByRole('region', { name: 'Friday, November 27, 2026' });
+    expect(within(list).queryByRole('link', { name: 'Add' })).toBeNull();
+    await user.click(within(list).getByText('First line'));
+    await waitFor(() => expect(router.state.location.pathname).toBe('/entry/a'));
   });
 
   it('goes straight to a new entry on an empty day', async () => {

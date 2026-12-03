@@ -30,7 +30,7 @@ const zipBytes = async () => new Uint8Array(await (await exportBackup()).arrayBu
 
 describe('trash data', () => {
   it('hides trashed entries from lists, lookups, and backups but keeps their photos', async () => {
-    const keep = await createEntry({ date: '2026-11-29', title: 'keep', content: '' });
+    const keep = await createEntry({ date: '2026-11-28', title: 'keep', content: '' });
     const gone = await createEntry({ date: '2026-11-29', title: 'gone', content: '' }, [photo]);
     await moveToTrash(gone);
     expect((await listEntries()).map((e) => e.id)).toEqual([keep]);

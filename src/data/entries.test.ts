@@ -2,11 +2,14 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { db } from './db';
 import {
   createEntry,
+  DayTakenError,
   deleteEntry,
   EmptyEntryError,
   getEntry,
   groupByMonth,
   listEntries,
+  moveToTrash,
+  restoreFromTrash,
   TITLE_MAX,
   updateEntry,
 } from './entries';
@@ -48,7 +51,7 @@ describe('createEntry', () => {
 
   it('generates distinct UUIDs', async () => {
     const a = await createEntry({ ...base, title: 'a' });
-    const b = await createEntry({ ...base, title: 'b' });
+    const b = await createEntry({ ...base, date: '2026-11-28', title: 'b' });
     expect(a).not.toBe(b);
     expect(a).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
   });
@@ -80,7 +83,7 @@ describe('updateEntry', () => {
 describe('deleteEntry', () => {
   it('removes the entry and its photos only', async () => {
     const id = await createEntry({ ...base, title: 'x' });
-    const other = await createEntry({ ...base, title: 'y' });
+    const other = await createEntry({ ...base, date: '2026-11-28', title: 'y' });
     const blob = new Blob(['x']);
     const photo = { blob, thumb: blob, width: 1, height: 1, createdAt: 0 };
     await db.photos.bulkAdd([
@@ -93,12 +96,48 @@ describe('deleteEntry', () => {
   });
 });
 
+describe('one entry per day', () => {
+  it('refuses a second entry on the same day, but trashed ones do not count', async () => {
+    const first = await createEntry({ ...base, title: 'first' });
+    await expect(createEntry({ ...base, title: 'again' })).rejects.toMatchObject({
+      date: base.date,
+      existingId: first,
+    });
+    await expect(createEntry({ ...base, title: 'again' })).rejects.toBeInstanceOf(DayTakenError);
+    await moveToTrash(first);
+    await expect(createEntry({ ...base, title: 'now fine' })).resolves.toBeTruthy();
+  });
+
+  it('refuses moving an entry onto a taken day, but keeping its own day is fine', async () => {
+    const a = await createEntry({ ...base, title: 'a' });
+    const b = await createEntry({ ...base, date: '2026-11-28', title: 'b' });
+    await expect(updateEntry(b, { ...base, title: 'b' })).rejects.toBeInstanceOf(DayTakenError);
+    await updateEntry(a, { ...base, title: 'a edited' });
+    expect((await getEntry(a))!.title).toBe('a edited');
+  });
+
+  it('refuses restoring from the trash onto a taken day', async () => {
+    const old = await createEntry({ ...base, title: 'old' });
+    await moveToTrash(old);
+    await createEntry({ ...base, title: 'new' });
+    await expect(restoreFromTrash(old)).rejects.toBeInstanceOf(DayTakenError);
+    expect((await db.entries.get(old))!.deletedAt).toBeTruthy();
+  });
+});
+
 describe('listEntries and groupByMonth', () => {
   it('sorts by date then createdAt, newest first, and groups by month', async () => {
     const oct = await createEntry({ ...base, date: '2026-10-31', title: 'oct' });
     const first = await createEntry({ ...base, date: '2026-11-27', title: 'first' });
     await new Promise((r) => setTimeout(r, 2));
-    const second = await createEntry({ ...base, date: '2026-11-27', title: 'second' });
+    // a second entry on one day only arrives through a restored backup
+    const second = 'restored-second';
+    await db.entries.add({
+      ...(await getEntry(first))!,
+      id: second,
+      title: 'second',
+      createdAt: Date.now(),
+    });
     const nov1 = await createEntry({ ...base, date: '2026-11-01', title: 'nov1' });
 
     const list = await listEntries();

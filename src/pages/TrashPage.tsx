@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import type { Entry } from '../data/db';
 import {
+  DayTakenError,
   deleteEntry,
   emptyTrash,
   entryLabel,
@@ -12,7 +13,7 @@ import {
   restoreFromTrash,
 } from '../data/entries';
 import { daysSince } from '../lib/backupStatus';
-import { formatFullDate } from '../lib/dates';
+import { formatFullDate, formatShortDate } from '../lib/dates';
 import { useLeave } from '../lib/useLeave';
 import { t } from '../strings';
 
@@ -22,6 +23,16 @@ export function TrashPage() {
   const leave = useLeave();
   const entries = useLiveQuery(listTrash);
   const [confirm, setConfirm] = useState<Confirm>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const restore = async (e: Entry) => {
+    setNotice(null);
+    try {
+      await restoreFromTrash(e.id);
+    } catch (err) {
+      if (!(err instanceof DayTakenError)) throw err;
+      setNotice(t.restoreDayTaken(formatShortDate(e.date)));
+    }
+  };
   const closeConfirm = useCallback(() => setConfirm(null), []);
 
   useEffect(() => {
@@ -59,6 +70,11 @@ export function TrashPage() {
       </header>
 
       <p className="trash-note">{t.trashNote}</p>
+      {notice && (
+        <p className="field-error trash-notice" role="alert">
+          {notice}
+        </p>
+      )}
 
       {entries && entries.length === 0 && (
         <div className="empty">
@@ -72,7 +88,7 @@ export function TrashPage() {
           <h2 className="trash-label">{entryLabel(e, t.untitled)}</h2>
           <p className="trash-when">{t.deletedWhen(t.daysAgo(daysSince(e.deletedAt!)))}</p>
           <div className="trash-actions">
-            <button type="button" className="btn btn-small" onClick={() => restoreFromTrash(e.id)}>
+            <button type="button" className="btn btn-small" onClick={() => restore(e)}>
               <RotateCcw size={16} aria-hidden="true" />
               {t.restore}
             </button>

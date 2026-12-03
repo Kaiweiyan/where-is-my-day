@@ -16,6 +16,27 @@ export interface EntryInput {
   tags?: string[];
 }
 
+/** Each day holds at most one entry (spec: 資料模型 → date). */
+export class DayTakenError extends Error {
+  constructor(
+    public date: string,
+    public existingId: string,
+  ) {
+    super(`${date} already has entry ${existingId}`);
+  }
+}
+
+/** The live entry on `date`, other than `exceptId`. Call inside a transaction when writing. */
+export async function getEntryOnDate(date: string, exceptId?: string): Promise<Entry | undefined> {
+  const onDay = await db.entries.where('date').equals(date).toArray();
+  return onDay.find((e) => !e.deletedAt && e.id !== exceptId);
+}
+
+async function assertDayFree(date: string, exceptId?: string) {
+  const taken = await getEntryOnDate(date, exceptId);
+  if (taken) throw new DayTakenError(date, taken.id);
+}
+
 export class EmptyEntryError extends Error {
   constructor() {
     super('An entry needs a title, content, a mood, or a photo');
@@ -79,6 +100,7 @@ export async function createEntry(input: EntryInput, photos?: PhotoData[]): Prom
     updatedAt: now,
   };
   await db.transaction('rw', db.entries, db.photos, async () => {
+    await assertDayFree(entry.date);
     if (photos) entry.photoIds = await syncPhotos(entry.id, photos);
     await db.entries.add(entry);
   });
@@ -101,6 +123,7 @@ export async function updateEntry(
     if (isEmptyInput({ ...input, photoIds })) throw new EmptyEntryError();
     const tags = input.tags ?? current.tags;
     const changes = { ...normalizeInput({ ...input, photoIds, tags }), updatedAt: Date.now() };
+    if (changes.date !== current.date) await assertDayFree(changes.date, id);
     if (photos) changes.photoIds = await syncPhotos(id, photos);
     await db.entries.update(id, changes);
   });
@@ -119,8 +142,14 @@ export async function moveToTrash(id: string, now = Date.now()): Promise<void> {
   await db.entries.update(id, { deletedAt: now });
 }
 
+/** Throws DayTakenError when its day has meanwhile got another entry. */
 export async function restoreFromTrash(id: string): Promise<void> {
-  await db.entries.update(id, { deletedAt: undefined });
+  await db.transaction('rw', db.entries, async () => {
+    const entry = await db.entries.get(id);
+    if (!entry) return;
+    await assertDayFree(entry.date, id);
+    await db.entries.update(id, { deletedAt: undefined });
+  });
 }
 
 /** Trashed entries, most recently deleted first. */

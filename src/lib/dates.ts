@@ -35,6 +35,13 @@ export const formatMonth = (iso: string) => monthFmt.format(parseISODate(iso));
 export const formatWeekday = (iso: string) => weekdayFmt.format(parseISODate(iso));
 /** 'Friday, November 27, 2026' */
 export const formatFullDate = (iso: string) => fullFmt.format(parseISODate(iso));
+const shortFmt = new Intl.DateTimeFormat('en-US', {
+  weekday: 'short',
+  month: 'short',
+  day: 'numeric',
+});
+/** 'Fri, Nov 27' */
+export const formatShortDate = (iso: string) => shortFmt.format(parseISODate(iso));
 /** 27 */
 export const dayOfMonth = (iso: string) => parseISODate(iso).getDate();
 

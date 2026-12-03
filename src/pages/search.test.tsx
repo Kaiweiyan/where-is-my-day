@@ -10,8 +10,9 @@ beforeEach(async () => {
   // distinct createdAt values: entries made in the same millisecond have no defined order
   let clock = Date.UTC(2026, 10, 29);
   const now = vi.spyOn(Date, 'now').mockImplementation(() => (clock += 1000));
+  let day = 24; // one entry per day; later entries get later days
   const add = (title: string, extra: object) =>
-    createEntry({ date: '2026-11-29', title, content: '', ...extra });
+    createEntry({ date: `2026-11-${++day}`, title, content: '', ...extra });
   await add('Café visit', { mood: 'good', tags: ['Travel'] });
   await add('雨天散步', { mood: 'meh', content: '傘下很安靜', tags: ['walk'] });
   await add('Quiet day', { content: 'nothing special' });

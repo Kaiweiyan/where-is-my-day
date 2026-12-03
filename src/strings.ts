@@ -19,6 +19,10 @@ export const t = {
   titlePlaceholder: 'Title',
   contentPlaceholder: 'Write about your day…',
   writeSomethingFirst: 'Write something first',
+  dayTaken: (date: string) => `There's already an entry on ${date}.`,
+  openIt: 'Open it',
+  restoreDayTaken: (date: string) =>
+    `${date} already has an entry. Delete it or change its date first.`,
   discardChanges: 'Discard changes?',
   discard: 'Discard',
   keepEditing: 'Keep editing',

@@ -47,8 +47,10 @@ export function CalendarPage() {
     });
 
   const onDay = (date: string) => {
-    if (byDay.has(date)) go({ month, day: date });
-    else navigate(`/new?date=${date}`);
+    const onDate = byDay.get(date) ?? [];
+    if (onDate.length === 0) navigate(`/new?date=${date}`);
+    else if (onDate.length === 1) navigate(`/entry/${onDate[0].id}`);
+    else go({ month, day: date }); // several on one day only happens after restoring a backup
   };
 
   const dayEntries = selected ? (byDay.get(selected) ?? []) : [];
@@ -135,10 +137,6 @@ export function CalendarPage() {
         <section className="day-list" aria-label={formatFullDate(selected)}>
           <div className="day-list-header">
             <h2>{formatFullDate(selected)}</h2>
-            <Link className="btn btn-small" to={`/new?date=${selected}`}>
-              <Plus size={16} aria-hidden="true" />
-              {t.add}
-            </Link>
           </div>
           {dayEntries.map((e) => (
             <Link key={e.id} to={`/entry/${e.id}`} className="card day-list-item">

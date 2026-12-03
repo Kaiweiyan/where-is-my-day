@@ -1,7 +1,7 @@
 import { cleanup, render } from '@testing-library/react';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { afterEach, beforeEach } from 'vitest';
-import { db } from '../data/db';
+import { db, type Entry } from '../data/db';
 import { reloadBackupStatus } from '../lib/backupStatus';
 import { routes } from '../routes';
 
@@ -27,4 +27,20 @@ export function withFreshApp() {
     reloadBackupStatus();
   });
   afterEach(cleanup);
+}
+
+/**
+ * Writes an entry straight to the database, skipping the one-per-day rule: the way a restored
+ * backup can still put several entries on one day.
+ */
+export async function addRestoredEntry(e: Partial<Entry> & { date: string; title: string }) {
+  const now = Date.now();
+  await db.entries.add({
+    id: crypto.randomUUID(),
+    content: '',
+    photoIds: [],
+    createdAt: now,
+    updatedAt: now,
+    ...e,
+  });
 }

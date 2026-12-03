@@ -23,7 +23,7 @@ describe('tag rules', () => {
 
   it('keeps tags when updating without them, and lists used tags by frequency', async () => {
     const a = await createEntry({ ...base, tags: ['food', 'travel'] });
-    await createEntry({ ...base, tags: ['travel'] });
+    await createEntry({ ...base, date: '2026-11-28', tags: ['travel'] });
     await updateEntry(a, { ...base, title: 'renamed' });
     expect((await getEntry(a))!.tags).toEqual(['food', 'travel']);
     expect(await listTags()).toEqual(['travel', 'food']);

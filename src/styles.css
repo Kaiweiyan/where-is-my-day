@@ -1548,3 +1548,7 @@ button.collage-cell:focus-visible {
     animation: none;
   }
 }
+
+.trash-notice {
+  margin: 0 0 12px;
+}

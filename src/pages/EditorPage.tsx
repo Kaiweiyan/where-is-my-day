@@ -1,6 +1,7 @@
 import { X } from 'lucide-react';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { useLocation, useParams, useSearchParams } from 'react-router';
+import { useLiveQuery } from 'dexie-react-hooks';
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { MoodPicker } from '../components/MoodPicker';
 import { PhotoField } from '../components/PhotoField';
@@ -8,15 +9,17 @@ import { TagField } from '../components/TagField';
 import type { Entry } from '../data/db';
 import {
   createEntry,
+  DayTakenError,
   EmptyEntryError,
   getEntry,
+  getEntryOnDate,
   getPhotos,
   isEmptyInput,
   type PhotoData,
   TITLE_MAX,
   updateEntry,
 } from '../data/entries';
-import { isISODate, todayISO } from '../lib/dates';
+import { formatShortDate, isISODate, todayISO } from '../lib/dates';
 import { clearDraft, type Draft, draftKey, loadDraft, saveDraft } from '../lib/drafts';
 import { useLeave } from '../lib/useLeave';
 import { t } from '../strings';
@@ -36,6 +39,7 @@ export function EditorPage() {
 function EditorLoader({ id, storageKey }: { id?: string; storageKey: string }) {
   const [params] = useSearchParams();
   const dateParam = params.get('date');
+  const navigate = useNavigate();
   const [loaded, setLoaded] = useState<Loaded | 'missing' | null>(null);
 
   useEffect(() => {
@@ -64,14 +68,21 @@ function EditorLoader({ id, storageKey }: { id?: string; storageKey: string }) {
           content: '',
           tags: [],
         };
-        result = { baseline, initial: loadDraft(storageKey) ?? baseline, savedPhotos: [] };
+        const draft = loadDraft(storageKey);
+        // One entry per day: that day is written already, so edit it instead (spec: 編輯頁).
+        const taken = draft ? undefined : await getEntryOnDate(baseline.date);
+        if (taken) {
+          if (!cancelled) navigate(`/entry/${taken.id}/edit`, { replace: true });
+          return;
+        }
+        result = { baseline, initial: draft ?? baseline, savedPhotos: [] };
       }
       if (!cancelled) setLoaded(result);
     })();
     return () => {
       cancelled = true;
     };
-  }, [id, storageKey, dateParam]);
+  }, [id, storageKey, dateParam, navigate]);
 
   if (loaded === null) return null;
   if (loaded === 'missing') return <NotFound />;
@@ -105,6 +116,11 @@ function EditorForm({
   const draftDirty = !sameDraft(form, baseline);
   const dirty = draftDirty || !sameIds(photos, savedPhotos);
   const backTo = existing ? `/entry/${existing.id}` : '/';
+  // another entry already on the chosen day (spec: 每天一篇)
+  const conflict = useLiveQuery(
+    () => getEntryOnDate(form.date, existing?.id),
+    [form.date, existing?.id],
+  );
 
   useEffect(() => {
     if (saving) return;
@@ -128,6 +144,7 @@ function EditorForm({
   const onSave = async () => {
     if (saving) return;
     const input = { ...form, photoIds: photos.map((p) => p.id) };
+    if (conflict) return; // the message under the date already says why
     if (isEmptyInput(input)) {
       setError(t.writeSomethingFirst);
       return;
@@ -139,7 +156,7 @@ function EditorForm({
     } catch (e) {
       setSaving(false);
       if (e instanceof EmptyEntryError) setError(t.writeSomethingFirst);
-      else throw e;
+      else if (!(e instanceof DayTakenError)) throw e; // DayTakenError: the live check shows it
       return;
     }
     clearDraft(storageKey);
@@ -188,6 +205,12 @@ function EditorForm({
             if (isISODate(e.target.value)) update({ date: e.target.value });
           }}
         />
+        {conflict && (
+          <p className="field-error" role="alert">
+            {t.dayTaken(formatShortDate(form.date))}{' '}
+            <Link to={`/entry/${conflict.id}`}>{t.openIt}</Link>
+          </p>
+        )}
         <MoodPicker value={form.mood} onChange={(mood) => update({ mood })} />
         <input
           type="text"
