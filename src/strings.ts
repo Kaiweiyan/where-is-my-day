@@ -43,7 +43,7 @@ const common = {
 
 const journal = {
   emptyTitle: s('Start your first entry', '寫下第一篇日記'),
-  emptyBody: s('Tap + to write about today.', '點 + 記下今天。'),
+  emptyBody: s('Tap + to write about today.', '點 + 紀錄今日。'),
   entryNotFound: s("This entry doesn't exist", '找不到這篇日記'),
   backToJournal: s('Back to journal', '回到日記'),
   reminderTitle: s('Back up your diary', '備份你的日記'),
@@ -72,13 +72,13 @@ const editor = {
   date: s('Date', '日期'),
   howWasYourDay: s('How was your day?', '今天過得如何？'),
   titlePlaceholder: s('Title', '標題'),
-  contentPlaceholder: s('Write about your day…', '寫下今天的事…'),
-  writeSomethingFirst: s('Write something first', '先寫點東西吧'),
+  contentPlaceholder: s('Write about your day…', '今天過得好嗎…'),
+  writeSomethingFirst: s('Write something first', '寫點東西吧'),
   dayTaken: s(
     (date: string) => `There's already an entry on ${date}.`,
     (date) => `${date} 已經有日記了。`,
   ),
-  openIt: s('Open it', '打開那篇'),
+  openIt: s('Open it', '打開'),
   cantSave: s("Can't save changes", '無法儲存變更'),
   entryEmpty: s(
     'An entry needs a title, some text, a mood or a photo.',

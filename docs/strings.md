@@ -45,7 +45,7 @@
 | 鍵 | English | 中文 |
 |---|---|---|
 | `emptyTitle` | Start your first entry | 寫下第一篇日記 |
-| `emptyBody` | Tap + to write about today. | 點 + 記下今天。 |
+| `emptyBody` | Tap + to write about today. | 點 + 紀錄今日。 |
 | `entryNotFound` | This entry doesn't exist | 找不到這篇日記 |
 | `backToJournal` | Back to journal | 回到日記 |
 | `reminderTitle` | Back up your diary | 備份你的日記 |
@@ -73,10 +73,10 @@
 | `date` | Date | 日期 |
 | `howWasYourDay` | How was your day? | 今天過得如何？ |
 | `titlePlaceholder` | Title | 標題 |
-| `contentPlaceholder` | Write about your day… | 寫下今天的事… |
-| `writeSomethingFirst` | Write something first | 先寫點東西吧 |
+| `contentPlaceholder` | Write about your day… | 今天過得好嗎… |
+| `writeSomethingFirst` | Write something first | 寫點東西吧 |
 | `dayTaken` | There's already an entry on Fri, Nov 27. | 11月27日 週五 已經有日記了。 |
-| `openIt` | Open it | 打開那篇 |
+| `openIt` | Open it | 打開 |
 | `cantSave` | Can't save changes | 無法儲存變更 |
 | `entryEmpty` | An entry needs a title, some text, a mood or a photo. | 日記至少要有標題、內文、心情或照片其中一項。 |
 | `discard` | Discard | 放棄變更 |
