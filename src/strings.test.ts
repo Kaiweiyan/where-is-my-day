@@ -1,6 +1,7 @@
 // @vitest-environment node
-// Builds docs/strings.md, the English / Chinese review table, from src/strings.ts and checks it
-// is up to date. `npm run strings` rewrites it.
+// Builds docs/strings.md, the English / Chinese review table, from src/strings.ts, and the list of
+// characters the Chinese interface font needs (spec: 介面語言); checks both are up to date.
+// `npm run strings` rewrites them.
 
 import { readFileSync, writeFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
@@ -9,6 +10,9 @@ import type { Lang } from './lib/language';
 import { SECTIONS, textsFor } from './strings';
 
 const TABLE = new URL('../docs/strings.md', import.meta.url);
+const UI_CHARS = new URL('./assets/fonts/ui-chars.txt', import.meta.url);
+/** Written by `npm run ui-font`: the characters the subset font really has. */
+const FONT_CHARS = new URL('./assets/fonts/jason-handwriting-ui.chars.txt', import.meta.url);
 
 type Texts = ReturnType<typeof textsFor>;
 interface Ctx {
@@ -100,6 +104,22 @@ function rows(key: string, pair: { en: unknown; zh: unknown }): string[][] {
   return [[key, en as string, zh as string]];
 }
 
+/** Every non-ASCII character the Chinese interface can show, sorted. */
+function uiChars(): string {
+  const texts: string[] = [];
+  for (const [, section] of SECTIONS)
+    for (const [key, pair] of Object.entries(section))
+      for (const r of rows(key, pair)) texts.push(r[2]);
+  const zh = dateTexts('zh');
+  const c = ctx('zh');
+  texts.push(zh.weekdayHeads.join(''), zh.fullDate('2026-11-27'), zh.shortDate('2026-11-27'));
+  texts.push(zh.month('2026-11-01'), c.time, c.dateTime);
+  // the time can be morning or afternoon
+  texts.push(new Intl.DateTimeFormat('zh-TW', { hour: 'numeric' }).format(new Date(2026, 0, 1, 9)));
+  const chars = new Set([...texts.join('')].filter((ch) => ch.codePointAt(0)! > 0x7f));
+  return `${[...chars].sort().join('')}\n`;
+}
+
 function table(): string {
   const lines = [
     '# 介面文字中英對照',
@@ -161,5 +181,19 @@ describe('strings', () => {
     if (process.env.UPDATE_STRINGS) writeFileSync(TABLE, fresh);
     // out of date: run `npm run strings`
     expect(readFileSync(TABLE, 'utf8')).toBe(fresh);
+  });
+
+  it('keeps the list of characters for the interface font up to date', () => {
+    const fresh = uiChars();
+    if (process.env.UPDATE_STRINGS) writeFileSync(UI_CHARS, fresh);
+    // out of date: run `npm run strings`, then `npm run ui-font`
+    expect(readFileSync(UI_CHARS, 'utf8')).toBe(fresh);
+  });
+
+  it('has every Chinese interface character in the interface font', () => {
+    const inFont = new Set(readFileSync(FONT_CHARS, 'utf8').trim());
+    const cjk = [...uiChars().trim()].filter((ch) => /\p{Script=Han}/u.test(ch));
+    // missing ones: run `npm run ui-font`
+    expect(cjk.filter((ch) => !inFont.has(ch))).toEqual([]);
   });
 });

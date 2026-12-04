@@ -35,7 +35,7 @@ export default defineConfig({
         ],
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,svg,png}'],
+        globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
         // the ~3 MB HEIC decoder is fetched on first use instead (spec: 編輯頁 → 照片)
         globIgnores: ['**/heic-to-*.js'],
         runtimeCaching: [

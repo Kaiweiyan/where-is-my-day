@@ -11,7 +11,8 @@
     "format": "prettier --write .",
     "test": "vitest run",
     "test:watch": "vitest",
-    "strings": "UPDATE_STRINGS=1 vitest run src/strings.test.ts"
+    "strings": "UPDATE_STRINGS=1 vitest run src/strings.test.ts",
+    "ui-font": "python3 scripts/subset-ui-font.py"
   },
   "dependencies": {
     "dexie": "^4.4.7",

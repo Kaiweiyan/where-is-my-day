@@ -13,8 +13,9 @@
   --radius: 14px;
   --btn-radius: 999px;
   --bg-pattern: radial-gradient(#dccbb8 1px, transparent 1px);
-  --font: 'Nunito', 'Noto Sans TC', system-ui, sans-serif;
-  --font-head: 'Caveat', 'Noto Sans TC', cursive;
+  --font: 'Nunito', var(--zh-ui), system-ui, sans-serif;
+  --font-text: 'Nunito', 'Noto Sans TC', system-ui, sans-serif;
+  --font-head: 'Caveat', var(--zh-ui), cursive;
   --head-scale: 1;
   color-scheme: light;
 }
@@ -32,8 +33,9 @@
   --radius: 4px;
   --btn-radius: 6px;
   --bg-pattern: none;
-  --font: 'Lora', 'Noto Sans TC', Georgia, serif;
-  --font-head: 'Lora', 'Noto Sans TC', Georgia, serif;
+  --font: 'Lora', var(--zh-ui), Georgia, serif;
+  --font-text: 'Lora', 'Noto Sans TC', Georgia, serif;
+  --font-head: 'Lora', var(--zh-ui), Georgia, serif;
   --head-scale: 0.8;
   --tape-1: rgb(194 112 61 / 55%);
   --tape-2: rgb(125 132 80 / 50%);
@@ -53,8 +55,9 @@
   --radius: 0;
   --btn-radius: 2px;
   --bg-pattern: none;
-  --font: 'EB Garamond', 'Noto Sans TC', Georgia, serif;
-  --font-head: 'EB Garamond', 'Noto Sans TC', Georgia, serif;
+  --font: 'EB Garamond', var(--zh-ui), Georgia, serif;
+  --font-text: 'EB Garamond', 'Noto Sans TC', Georgia, serif;
+  --font-head: 'EB Garamond', var(--zh-ui), Georgia, serif;
   --head-scale: 0.85;
 }
 
@@ -71,10 +74,28 @@
   --radius: 12px;
   --btn-radius: 999px;
   --bg-pattern: none;
-  --font: 'Nunito', 'Noto Sans TC', system-ui, sans-serif;
-  --font-head: 'Caveat', 'Noto Sans TC', cursive;
+  --font: 'Nunito', var(--zh-ui), system-ui, sans-serif;
+  --font-text: 'Nunito', 'Noto Sans TC', system-ui, sans-serif;
+  --font-head: 'Caveat', var(--zh-ui), cursive;
   --head-scale: 1;
   color-scheme: dark;
+}
+
+/* Chinese interface (spec: 介面語言): the interface's Chinese is handwritten; what the user wrote
+   keeps the theme's font with Noto Sans TC (--font-text). The font holds only interface
+   characters, so anything else falls through to Noto Sans TC. */
+@font-face {
+  font-family: 'JasonHandwriting UI';
+  src: url('./assets/fonts/jason-handwriting-ui.woff2') format('woff2');
+  font-display: swap;
+}
+
+:root {
+  --zh-ui: 'Noto Sans TC';
+}
+
+:root:lang(zh) {
+  --zh-ui: 'JasonHandwriting UI', 'Noto Sans TC';
 }
 
 *,
@@ -1855,4 +1876,28 @@ button.collage-cell:focus-visible {
   position: absolute;
   inset: 0;
   overflow: hidden;
+}
+
+/* What the user wrote: titles, text, tags, search words (spec: 介面語言) */
+.card-title,
+.card-preview,
+.entry-title,
+.entry-content,
+.editor-title,
+.editor-content,
+.tag-chip,
+.tag-input,
+.search-input,
+.day-list-item span:last-child,
+.trash-label,
+.top-tag-name {
+  font-family: var(--font-text);
+}
+
+/* ...but the hints inside empty fields belong to the interface */
+.editor-title::placeholder,
+.editor-content::placeholder,
+.tag-input::placeholder,
+.search-input::placeholder {
+  font-family: var(--font);
 }
