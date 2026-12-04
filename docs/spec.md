@@ -165,11 +165,18 @@
     - `heic-to` 約 3 MB，只在第一次遇到 HEIC 時才下載，之後快取起來可離線使用；它是獨立的檔案（以 `?url` 匯入，檔名只跟內容有關，不會每次部署都改名），不放進主程式，也不放進安裝時的預先快取。
     - 處理照片時「加照片」方格顯示 `Processing…`。
     - 第一次遇到 HEIC 但沒有網路時，提示 `HEIC photos need an internet connection the first time.`
-  - 新加入或移除的照片在按 `Save` 時才寫進資料庫；放棄變更時不留下任何照片。
+  - 新加入或移除的照片在儲存時才寫進資料庫；放棄變更時不留下任何照片。
 - 草稿包含日期、心情、標題、內文、標籤，不包含照片（照片太大不放 `localStorage`）。
 - 頂部列：左側關閉（X）、標題 `New entry` / `Edit entry`、右側 `Save`。
 - 自動儲存草稿：輸入時把目前內容存到 `localStorage`（新增用 `draft:new`，編輯用 `draft:<id>`）。重新打開同一個新增 / 編輯頁時自動帶回草稿。儲存或放棄後清掉草稿。
-- 按關閉時，若有未儲存的變更，跳出確認 `Discard changes?`（`Discard` / `Keep editing`）。
+- 離開編輯頁時自動儲存，不用先按 `Save`。離開包括按關閉（X）、瀏覽器或手機的返回鍵、點日期衝突提示的 `Open it`：
+  - 沒有變更：直接離開。
+  - 新增的日記全部空白（沒有標題、內文、心情、照片）：不存，清掉草稿後離開。
+  - 可以儲存：存好再離開，和按 `Save` 一樣。
+  - 不能儲存時留在編輯頁，跳出 `Can't save changes` 並說明原因，按鈕 `Discard`（放棄變更並離開）/ `Keep editing`。原因有兩種：
+    - 日期改到已經有別篇日記的日子：`There's already an entry on Fri, Nov 27.`
+    - 編輯中的日記被清成全部空白：`An entry needs a title, some text, a mood or a photo.`
+  - 關掉分頁、重新整理、或 app 一打開就在編輯頁時按返回（直接關掉 app），這些攔不到：草稿仍留著，下次打開同一頁時帶回（照片的變更不會留下）。
 - 儲存後：新增的回到時間軸；編輯的回到該篇檢視頁。
 
 **月曆（Calendar）**
