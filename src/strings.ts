@@ -21,6 +21,9 @@ const common = {
   calendar: s('Calendar', '月曆'),
   stats: s('Stats', '統計'),
   settings: s('Settings', '設定'),
+  // the titles at the top left of the four tabs stay English (spec: 介面語言)
+  statsTitle: s('Stats', 'Stats'),
+  settingsTitle: s('Settings', 'Settings'),
   mainNav: s('Main', '主選單'),
   newEntry: s('New entry', '新增日記'),
   editEntry: s('Edit entry', '編輯日記'),

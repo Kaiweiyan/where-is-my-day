@@ -9,7 +9,7 @@ import {
   addMonths,
   dayOfMonth,
   formatFullDate,
-  formatMonth,
+  formatMonthEnglish,
   isISODate,
   isISOMonth,
   monthGrid,
@@ -74,7 +74,7 @@ export function CalendarPage() {
   return (
     <>
       <header className="calendar-header">
-        <h1 className="page-title">{formatMonth(`${month}-01`)}</h1>
+        <h1 className="page-title">{formatMonthEnglish(`${month}-01`)}</h1>
         <div className="calendar-nav">
           <button
             type="button"

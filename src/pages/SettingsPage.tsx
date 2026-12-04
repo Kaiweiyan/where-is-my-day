@@ -51,7 +51,7 @@ export function SettingsPage() {
   return (
     <>
       <header className="page-header">
-        <h1 className="page-title">{t.settings}</h1>
+        <h1 className="page-title">{t.settingsTitle}</h1>
       </header>
 
       <section className="card settings-section" aria-labelledby="theme-title">

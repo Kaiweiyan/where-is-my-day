@@ -107,7 +107,7 @@ function table(): string {
     '由 `src/strings.ts` 產生，不要直接改這份檔案：改了 `src/strings.ts` 之後執行 `npm run strings` 更新。',
     '',
     '- 有空格要填的文字（日期、數字等）用範例值顯示，多個範例用換行隔開。',
-    '- 中文介面仍維持英文的：app 名稱 `Where Is My Day?`、日記和搜尋結果的月份標題（如 `November 2026`）。',
+    '- 中文介面仍維持英文的：四個分頁左上角的標題（`Where Is My Day?`、月曆的月份如 `November 2026`、`Stats`、`Settings`），以及日記和搜尋結果的月份標題。',
     '',
     '## 日期格式',
     '',
@@ -117,7 +117,7 @@ function table(): string {
   const [en, zh] = LANGS.map(dateTexts);
   const sample = '2026-11-27';
   for (const [use, fn] of [
-    ['月份（月曆、統計的標題）', 'month'],
+    ['月份（統計頁的期間）', 'month'],
     ['星期（日記卡片的日號旁）', 'weekday'],
     ['完整日期（檢視頁、月曆選的那天、垃圾桶）', 'fullDate'],
     ['短日期（提示訊息裡）', 'shortDate'],

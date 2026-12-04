@@ -60,7 +60,7 @@ export function StatsPage() {
   return (
     <>
       <header className="page-header">
-        <h1 className="page-title">{t.stats}</h1>
+        <h1 className="page-title">{t.statsTitle}</h1>
       </header>
 
       <div className="stats-tiles">

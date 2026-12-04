@@ -71,7 +71,7 @@ const texts = dateTexts(lang);
 
 /** 'November 2026' / '2026年11月' */
 export const formatMonth = texts.month;
-/** Always 'November 2026': the journal's month headings stay English (spec: 介面語言). */
+/** Always 'November 2026': the journal's month headings and the calendar's title stay English. */
 export const formatMonthEnglish = dateTexts('en').month;
 /** 'Fri' / '週五' */
 export const formatWeekday = texts.weekday;
