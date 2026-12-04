@@ -389,6 +389,17 @@ textarea {
   font-weight: 600;
 }
 
+.dialog h2:has(+ .dialog-message) {
+  margin-bottom: 8px;
+}
+
+.dialog-message {
+  margin: 0 0 16px;
+  color: var(--sub);
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+
 .dialog-actions {
   display: flex;
   justify-content: flex-end;

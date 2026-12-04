@@ -71,22 +71,61 @@ describe('editor', () => {
     expect(await screen.findByRole('textbox', { name: 'Title' })).toHaveValue('Half done');
   });
 
-  it('asks before discarding changes and clears the draft', async () => {
+  it('saves the changes when the editor is closed without Save', async () => {
+    const user = userEvent.setup();
+    const router = renderAt('/', '/new?date=2026-11-20');
+    await user.type(await screen.findByRole('textbox', { name: 'Title' }), 'Kept');
+    await user.click(screen.getByRole('button', { name: 'Close' }));
+    await waitFor(() => expect(router.state.location.pathname).toBe('/'));
+    expect(await listEntries()).toMatchObject([{ date: '2026-11-20', title: 'Kept' }]);
+    expect(localStorage.getItem('draft:new')).toBeNull();
+    expect(await screen.findByText('Kept')).toBeInTheDocument();
+  });
+
+  it('saves the changes on the back button too', async () => {
+    const user = userEvent.setup();
+    const id = await createEntry({ date: '2026-11-27', title: 'Old', content: '' });
+    const router = renderAt(`/entry/${id}`, `/entry/${id}/edit`);
+    await user.type(await screen.findByRole('textbox', { name: 'Write about your day…' }), 'More');
+    await router.navigate(-1);
+    await waitFor(() => expect(router.state.location.pathname).toBe(`/entry/${id}`));
+    expect((await getEntry(id))!.content).toBe('More');
+    expect(localStorage.getItem(`draft:${id}`)).toBeNull();
+  });
+
+  it('drops a new entry that was left blank', async () => {
     const user = userEvent.setup();
     const router = renderAt('/', '/new');
-    await user.type(await screen.findByRole('textbox', { name: 'Title' }), 'Nope');
+    const title = await screen.findByRole('textbox', { name: 'Title' });
+    await user.type(title, 'x');
+    await user.clear(title);
     await user.click(screen.getByRole('button', { name: 'Close' }));
-    expect(screen.getByRole('alertdialog', { name: 'Discard changes?' })).toBeInTheDocument();
+    await waitFor(() => expect(router.state.location.pathname).toBe('/'));
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+    expect(await db.entries.count()).toBe(0);
+    expect(localStorage.getItem('draft:new')).toBeNull();
+  });
+
+  it('asks when the changes cannot be saved, and keeps editing or discards', async () => {
+    const user = userEvent.setup();
+    const id = await createEntry({ date: '2026-11-27', title: 'Old', content: '' });
+    const router = renderAt(`/entry/${id}`, `/entry/${id}/edit`);
+    await user.clear(await screen.findByRole('textbox', { name: 'Title' }));
+    await user.click(screen.getByRole('button', { name: 'Close' }));
+    const dialog = await screen.findByRole('alertdialog', { name: "Can't save changes" });
+    expect(dialog).toHaveAccessibleDescription(
+      'An entry needs a title, some text, a mood or a photo.',
+    );
 
     await user.click(screen.getByRole('button', { name: 'Keep editing' }));
     expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
-    expect(screen.getByRole('textbox', { name: 'Title' })).toHaveValue('Nope');
+    expect(router.state.location.pathname).toBe(`/entry/${id}/edit`);
 
-    await user.click(screen.getByRole('button', { name: 'Close' }));
-    await user.click(screen.getByRole('button', { name: 'Discard' }));
-    await waitFor(() => expect(router.state.location.pathname).toBe('/'));
-    expect(localStorage.getItem('draft:new')).toBeNull();
-    expect(await db.entries.count()).toBe(0);
+    await router.navigate(-1); // the back button asks too
+    await user.click(await screen.findByRole('button', { name: 'Discard' }));
+    await waitFor(() => expect(router.state.location.pathname).toBe(`/entry/${id}`));
+    expect((await getEntry(id))!.title).toBe('Old');
+    expect(localStorage.getItem(`draft:${id}`)).toBeNull();
   });
 
   it('closes without asking when nothing changed', async () => {

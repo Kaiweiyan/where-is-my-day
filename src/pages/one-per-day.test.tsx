@@ -35,6 +35,15 @@ describe('one entry per day', () => {
     await user.click(screen.getByRole('button', { name: 'Save' }));
     expect(router.state.location.pathname).toBe('/new');
     expect(await listEntries()).toHaveLength(1);
+
+    // leaving can't save it either, so it asks
+    await user.click(screen.getByRole('button', { name: 'Close' }));
+    expect(
+      await screen.findByRole('alertdialog', { name: "Can't save changes" }),
+    ).toHaveAccessibleDescription("There's already an entry on Fri, Nov 27.");
+    await user.click(screen.getByRole('button', { name: 'Keep editing' }));
+    expect(router.state.location.pathname).toBe('/new');
+    expect(await listEntries()).toHaveLength(1);
   });
 
   it('explains why a trashed entry cannot come back to a taken day', async () => {

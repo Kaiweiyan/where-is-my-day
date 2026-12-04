@@ -24,7 +24,8 @@ export const t = {
   openIt: 'Open it',
   restoreDayTaken: (date: string) =>
     `${date} already has an entry. Delete it or change its date first.`,
-  discardChanges: 'Discard changes?',
+  cantSave: "Can't save changes",
+  entryEmpty: 'An entry needs a title, some text, a mood or a photo.',
   discard: 'Discard',
   keepEditing: 'Keep editing',
   search: 'Search',

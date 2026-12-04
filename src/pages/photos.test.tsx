@@ -121,15 +121,28 @@ describe('editor photos', () => {
     expect(await screen.findByRole('status')).toHaveTextContent("Couldn't read that image");
   });
 
-  it('treats a photo change as unsaved and leaves the database alone on discard', async () => {
+  it('leaves the database alone when a photo change is discarded', async () => {
     const user = userEvent.setup();
-    const id = await createEntry({ date: '2026-11-27', title: 'x', content: '' }, [photo('a')]);
+    const id = await createEntry({ date: '2026-11-27', title: '', content: '' }, [photo('a')]);
     renderAt(`/entry/${id}`, `/entry/${id}/edit`);
+    // removing the only photo empties the entry, so leaving asks instead of saving
     await user.click(await screen.findByRole('button', { name: 'Remove photo 1' }));
     await user.click(screen.getByRole('button', { name: 'Close' }));
-    await user.click(screen.getByRole('button', { name: 'Discard' }));
+    await user.click(await screen.findByRole('button', { name: 'Discard' }));
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument());
     expect((await getEntry(id))!.photoIds).toEqual(['a']);
     expect(await db.photos.count()).toBe(1);
+  });
+
+  it('saves a photo change when the editor is closed', async () => {
+    const user = userEvent.setup();
+    const id = await createEntry({ date: '2026-11-27', title: 'x', content: '' }, [photo('a')]);
+    const router = renderAt(`/entry/${id}`, `/entry/${id}/edit`);
+    await user.click(await screen.findByRole('button', { name: 'Remove photo 1' }));
+    await user.click(screen.getByRole('button', { name: 'Close' }));
+    await waitFor(() => expect(router.state.location.pathname).toBe(`/entry/${id}`));
+    expect((await getEntry(id))!.photoIds).toEqual([]);
+    expect(await db.photos.count()).toBe(0);
   });
 });
 

@@ -1,7 +1,15 @@
 import { X } from 'lucide-react';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router';
+import {
+  type Blocker,
+  Link,
+  useBlocker,
+  useLocation,
+  useNavigate,
+  useParams,
+  useSearchParams,
+} from 'react-router';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { MoodPicker } from '../components/MoodPicker';
 import { PhotoField } from '../components/PhotoField';
@@ -111,7 +119,8 @@ function EditorForm({
   const [photos, setPhotos] = useState<PhotoData[]>(savedPhotos);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
-  const [confirmingDiscard, setConfirmingDiscard] = useState(false);
+  // set once the form is on its way out, so that navigation isn't held up again
+  const leaving = useRef(false);
   const contentRef = useRef<HTMLTextAreaElement>(null);
   const draftDirty = !sameDraft(form, baseline);
   const dirty = draftDirty || !sameIds(photos, savedPhotos);
@@ -141,35 +150,78 @@ function EditorForm({
     setError(null);
   };
 
+  const input = { ...form, photoIds: photos.map((p) => p.id) };
+  const empty = isEmptyInput(input);
+  // a new entry left blank is simply dropped on the way out
+  const dropOnLeave = !existing && empty;
+  // why the changes can't be saved, if they can't (spec: 編輯頁 → 離開編輯頁時自動儲存)
+  const problem = dropOnLeave
+    ? null
+    : conflict
+      ? t.dayTaken(formatShortDate(form.date))
+      : empty
+        ? t.entryEmpty
+        : null;
+
+  /** Writes the entry; false when it can't be saved. */
+  const write = async () => {
+    try {
+      if (existing) await updateEntry(existing.id, input, photos);
+      else await createEntry(input, photos);
+      return true;
+    } catch (e) {
+      if (e instanceof EmptyEntryError || e instanceof DayTakenError) return false;
+      throw e;
+    }
+  };
+
   const onSave = async () => {
     if (saving) return;
-    const input = { ...form, photoIds: photos.map((p) => p.id) };
     if (conflict) return; // the message under the date already says why
-    if (isEmptyInput(input)) {
+    if (empty) {
       setError(t.writeSomethingFirst);
       return;
     }
     setSaving(true);
-    try {
-      if (existing) await updateEntry(existing.id, input, photos);
-      else await createEntry(input, photos);
-    } catch (e) {
+    leaving.current = true;
+    if (!(await write())) {
       setSaving(false);
-      if (e instanceof EmptyEntryError) setError(t.writeSomethingFirst);
-      else if (!(e instanceof DayTakenError)) throw e; // DayTakenError: the live check shows it
+      leaving.current = false; // the day was just taken: the live check under the date says so
       return;
     }
     clearDraft(storageKey);
     leave(backTo);
   };
 
+  // Every way out of the editor (X, the back button, a link) is held here while there are
+  // unsaved changes: they are saved first, or, when they can't be, the user is asked.
+  const blocker = useBlocker(
+    ({ currentLocation, nextLocation }) =>
+      dirty && !leaving.current && currentLocation.pathname !== nextLocation.pathname,
+  );
+
+  useEffect(() => {
+    if (blocker.state !== 'blocked' || problem || leaving.current) return;
+    leaving.current = true;
+    void saveAndGo(blocker);
+    async function saveAndGo(b: Blocker) {
+      if (!dropOnLeave && !(await write())) {
+        leaving.current = false;
+        b.reset?.();
+        return;
+      }
+      clearDraft(storageKey);
+      b.proceed?.();
+    }
+  });
+
   const discard = () => {
-    setSaving(true); // stops the draft effect from re-saving
+    leaving.current = true;
     clearDraft(storageKey);
-    leave(backTo);
+    blocker.proceed?.();
   };
 
-  const keepEditing = useCallback(() => setConfirmingDiscard(false), []);
+  const keepEditing = useCallback(() => blocker.reset?.(), [blocker]);
 
   return (
     <>
@@ -178,7 +230,7 @@ function EditorForm({
           type="button"
           className="icon-btn"
           aria-label={t.close}
-          onClick={() => (dirty ? setConfirmingDiscard(true) : leave(backTo))}
+          onClick={() => leave(backTo)}
         >
           <X size={22} aria-hidden="true" />
         </button>
@@ -253,8 +305,9 @@ function EditorForm({
       </form>
 
       <ConfirmDialog
-        open={confirmingDiscard}
-        title={t.discardChanges}
+        open={blocker.state === 'blocked' && problem !== null}
+        title={t.cantSave}
+        message={problem ?? undefined}
         confirmLabel={t.discard}
         cancelLabel={t.keepEditing}
         onConfirm={discard}
