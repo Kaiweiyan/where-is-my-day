@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { App } from './App';
 import { purgeTrash } from './data/entries';
 import { initInstallPrompt } from './lib/install';
+import { preventIOSFocusZoom } from './lib/platform';
 import { initTheme } from './lib/theme';
 import './styles.css';
 
@@ -17,6 +18,7 @@ if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
 
 initTheme();
 initInstallPrompt();
+preventIOSFocusZoom();
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

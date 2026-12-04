@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { installPlatform, isIOS } from './platform';
+import { installPlatform, isIOS, preventIOSFocusZoom } from './platform';
 
 const env = (userAgent: string, platform = '', maxTouchPoints = 0) => ({
   userAgent,
@@ -35,5 +35,35 @@ describe('installPlatform', () => {
   it('treats an iPad, which reports itself as a Mac, as iOS', () => {
     expect(isIOS(env(UA.macSafari, 'MacIntel', 5))).toBe(true);
     expect(installPlatform(env(UA.macSafari, 'MacIntel', 5))).toBe('ios');
+  });
+});
+
+describe('preventIOSFocusZoom', () => {
+  const page = () => {
+    const doc = document.implementation.createHTMLDocument();
+    doc.head.innerHTML =
+      '<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />';
+    return doc;
+  };
+  const viewport = (doc: Document) =>
+    doc.querySelector<HTMLMetaElement>('meta[name="viewport"]')!.content;
+
+  it('stops the focus zoom on iPhone and iPad, once', () => {
+    for (const e of [env(UA.iphone), env(UA.macSafari, 'MacIntel', 5)]) {
+      const doc = page();
+      preventIOSFocusZoom(doc, e);
+      preventIOSFocusZoom(doc, e);
+      expect(viewport(doc)).toBe(
+        'width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=1',
+      );
+    }
+  });
+
+  it('leaves Android and computers alone, so pinch zoom keeps working there', () => {
+    for (const e of [env(UA.android), env(UA.macSafari, 'MacIntel', 0)]) {
+      const doc = page();
+      preventIOSFocusZoom(doc, e);
+      expect(viewport(doc)).not.toContain('maximum-scale');
+    }
   });
 });

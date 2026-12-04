@@ -38,3 +38,14 @@ export function isStandalone(): boolean {
     window.matchMedia?.('(display-mode: standalone)').matches === true || nav.standalone === true
   );
 }
+
+/**
+ * iPhone and iPad zoom the page in when an input with text under 16px is focused. Adding
+ * maximum-scale=1 to the viewport stops that; iOS still lets people pinch to zoom, but Android
+ * would not, so it is only added on iOS (spec: PWA).
+ */
+export function preventIOSFocusZoom(doc: Document = document, env: Env = currentEnv()): void {
+  if (!isIOS(env)) return;
+  const meta = doc.querySelector<HTMLMetaElement>('meta[name="viewport"]');
+  if (meta && !/maximum-scale/.test(meta.content)) meta.content += ', maximum-scale=1';
+}
