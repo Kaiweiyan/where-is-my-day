@@ -1,5 +1,7 @@
 // Entry dates are local calendar days stored as 'YYYY-MM-DD'.
 
+import { type Lang, lang } from './language';
+
 export function toISODate(d: Date): string {
   const m = String(d.getMonth() + 1).padStart(2, '0');
   const day = String(d.getDate()).padStart(2, '0');
@@ -20,28 +22,63 @@ export function parseISODate(s: string): Date {
   return new Date(y, m - 1, d);
 }
 
-const monthFmt = new Intl.DateTimeFormat('en-US', { month: 'long', year: 'numeric' });
-const weekdayFmt = new Intl.DateTimeFormat('en-US', { weekday: 'short' });
-const fullFmt = new Intl.DateTimeFormat('en-US', {
-  weekday: 'long',
-  month: 'long',
-  day: 'numeric',
-  year: 'numeric',
-});
+const ZH_WEEKDAYS = '日一二三四五六';
 
-/** 'November 2026' */
-export const formatMonth = (iso: string) => monthFmt.format(parseISODate(iso));
-/** 'Fri' */
-export const formatWeekday = (iso: string) => weekdayFmt.format(parseISODate(iso));
-/** 'Friday, November 27, 2026' */
-export const formatFullDate = (iso: string) => fullFmt.format(parseISODate(iso));
-const shortFmt = new Intl.DateTimeFormat('en-US', {
-  weekday: 'short',
-  month: 'short',
-  day: 'numeric',
-});
-/** 'Fri, Nov 27' */
-export const formatShortDate = (iso: string) => shortFmt.format(parseISODate(iso));
+/** Date texts in one language; `dateTexts('zh')` gives '2026年11月', '週五' and so on. */
+export function dateTexts(language: Lang) {
+  if (language === 'zh') {
+    // built by hand so every browser shows the same thing
+    const parts = (iso: string) => {
+      const d = parseISODate(iso);
+      return {
+        y: d.getFullYear(),
+        m: d.getMonth() + 1,
+        d: d.getDate(),
+        w: ZH_WEEKDAYS[d.getDay()],
+      };
+    };
+    return {
+      month: (iso: string) => {
+        const p = parts(iso);
+        return `${p.y}年${p.m}月`;
+      },
+      weekday: (iso: string) => `週${parts(iso).w}`,
+      fullDate: (iso: string) => {
+        const p = parts(iso);
+        return `${p.y}年${p.m}月${p.d}日 星期${p.w}`;
+      },
+      shortDate: (iso: string) => {
+        const p = parts(iso);
+        return `${p.m}月${p.d}日 週${p.w}`;
+      },
+      weekdayHeads: [...ZH_WEEKDAYS],
+    };
+  }
+  const fmt = (o: Intl.DateTimeFormatOptions) => {
+    const f = new Intl.DateTimeFormat('en-US', o);
+    return (iso: string) => f.format(parseISODate(iso));
+  };
+  return {
+    month: fmt({ month: 'long', year: 'numeric' }),
+    weekday: fmt({ weekday: 'short' }),
+    fullDate: fmt({ weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' }),
+    shortDate: fmt({ weekday: 'short', month: 'short', day: 'numeric' }),
+    weekdayHeads: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'],
+  };
+}
+
+const texts = dateTexts(lang);
+
+/** 'November 2026' / '2026年11月' */
+export const formatMonth = texts.month;
+/** Always 'November 2026': the journal's month headings stay English (spec: 介面語言). */
+export const formatMonthEnglish = dateTexts('en').month;
+/** 'Fri' / '週五' */
+export const formatWeekday = texts.weekday;
+/** 'Friday, November 27, 2026' / '2026年11月27日 星期五' */
+export const formatFullDate = texts.fullDate;
+/** 'Fri, Nov 27' / '11月27日 週五' */
+export const formatShortDate = texts.shortDate;
 /** 27 */
 export const dayOfMonth = (iso: string) => parseISODate(iso).getDate();
 
@@ -69,7 +106,8 @@ export function monthGrid(month: string): (string | null)[] {
   return cells;
 }
 
-export const WEEKDAY_SHORT = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+/** Calendar column heads from Sunday: 'Sun'… / '日'… */
+export const WEEKDAY_SHORT = texts.weekdayHeads;
 
 /** '2026-11-30' + 1 → '2026-12-01' */
 export function addDays(iso: string, n: number): string {

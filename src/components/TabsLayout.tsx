@@ -44,7 +44,7 @@ export function TabsLayout() {
 
   return (
     <div className="tabs-layout" ref={layout} {...handlers}>
-      <nav className="tab-nav" aria-label="Main">
+      <nav className="tab-nav" aria-label={t.mainNav}>
         <p className="tab-nav-title">{t.appName}</p>
         {TABS.map(({ to, label, Icon, end }) => (
           <NavLink key={to} to={to} end={end} replace className="tab-link">

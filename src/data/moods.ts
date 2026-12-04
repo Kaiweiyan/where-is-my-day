@@ -1,3 +1,4 @@
+import { t } from '../strings';
 import type { Mood } from './db';
 
 /** One stroke or shape of a face, drawn in a 40×40 viewBox. */
@@ -25,7 +26,7 @@ const dotEyes: FacePart[] = [
 export const MOODS: MoodDef[] = [
   {
     key: 'rad',
-    label: 'rad',
+    label: t.moodNames.rad,
     color: '#6E9E8A',
     parts: [
       { kind: 'line', d: 'M9 16q3.5-4 7 0M24 16q3.5-4 7 0' },
@@ -34,19 +35,19 @@ export const MOODS: MoodDef[] = [
   },
   {
     key: 'good',
-    label: 'good',
+    label: t.moodNames.good,
     color: '#9AAE5B',
     parts: [...dotEyes, { kind: 'line', d: 'M15 24.5q5 4.5 10 0' }],
   },
   {
     key: 'meh',
-    label: 'meh',
+    label: t.moodNames.meh,
     color: '#7C9CB4',
     parts: [...dotEyes, { kind: 'line', d: 'M15 26h10' }],
   },
   {
     key: 'bad',
-    label: 'bad',
+    label: t.moodNames.bad,
     color: '#D08C4A',
     parts: [
       { kind: 'line', d: 'M9 12.5q3-3 6-0.5M25 12q3-2.5 6 0.5' },
@@ -57,7 +58,7 @@ export const MOODS: MoodDef[] = [
   },
   {
     key: 'awful',
-    label: 'awful',
+    label: t.moodNames.awful,
     color: '#B5524A',
     parts: [
       { kind: 'line', d: 'M10 15l5.5 3-5.5 3M30 15l-5.5 3 5.5 3' },

@@ -10,7 +10,8 @@
     "lint": "eslint .",
     "format": "prettier --write .",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "strings": "UPDATE_STRINGS=1 vitest run src/strings.test.ts"
   },
   "dependencies": {
     "dexie": "^4.4.7",

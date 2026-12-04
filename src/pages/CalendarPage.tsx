@@ -189,7 +189,7 @@ function DayCell({
     .join(' ');
   const label = [
     formatFullDate(date),
-    count > 0 && `${count} ${count === 1 ? 'entry' : 'entries'}`,
+    count > 0 && t.entryCount(count),
     mood && MOOD_BY_KEY[mood].label,
   ]
     .filter(Boolean)

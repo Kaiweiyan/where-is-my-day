@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  dateTexts,
   dayOfMonth,
   formatFullDate,
   formatMonth,
@@ -14,6 +15,15 @@ describe('dates', () => {
     expect(formatWeekday('2026-11-27')).toBe('Fri');
     expect(formatFullDate('2026-11-27')).toBe('Friday, November 27, 2026');
     expect(dayOfMonth('2026-11-07')).toBe(7);
+  });
+
+  it('formats dates in Chinese', () => {
+    const zh = dateTexts('zh');
+    expect(zh.month('2026-11-27')).toBe('2026年11月');
+    expect(zh.weekday('2026-11-29')).toBe('週日');
+    expect(zh.fullDate('2026-11-27')).toBe('2026年11月27日 星期五');
+    expect(zh.shortDate('2026-01-05')).toBe('1月5日 週一');
+    expect(zh.weekdayHeads).toEqual(['日', '一', '二', '三', '四', '五', '六']);
   });
 
   it('uses the local calendar day, not UTC', () => {

@@ -16,6 +16,19 @@ const zipFile = async (blob: Blob, name = 'backup.zip') =>
   new File([new Uint8Array(await blob.arrayBuffer())], name, { type: 'application/zip' });
 
 describe('settings', () => {
+  it('offers the languages, each named in itself, and remembers the pick', async () => {
+    const user = userEvent.setup();
+    renderAt('/settings');
+    const group = await screen.findByRole('radiogroup', { name: 'Language' });
+    const options = within(group).getAllByRole('radio');
+    expect(options.map((o) => o.textContent)).toEqual(['System', 'English', '繁體中文']);
+    expect(options[0]).toBeChecked();
+    // the app is in English already, so this one doesn't reload
+    await user.click(options[1]);
+    expect(options[1]).toBeChecked();
+    expect(localStorage.getItem('language')).toBe('en');
+  });
+
   it('is reachable from the navigation', async () => {
     const user = userEvent.setup();
     renderAt('/');

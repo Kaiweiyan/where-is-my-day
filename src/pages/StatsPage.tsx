@@ -20,13 +20,12 @@ import {
 import { addMonths, formatMonth, isISOMonth, monthOf, todayISO } from '../lib/dates';
 import { t } from '../strings';
 
-const MONTH_LETTERS = 'JFMAMJJASOND';
 const isYear = (s: string | null): s is string => !!s && /^\d{4}$/.test(s) && s >= '1000';
 
 /** Week index (from January 1, 7 days each) of the middle of each month, for the year labels. */
 function monthLabels(year: string) {
   const start = new Date(Number(year), 0, 1).getTime();
-  return [...MONTH_LETTERS].map((text, m) => ({
+  return t.monthMarks.map((text, m) => ({
     at: (new Date(Number(year), m, 15).getTime() - start) / 864e5 / 7,
     text,
   }));

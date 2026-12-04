@@ -4,6 +4,7 @@ import { Link } from 'react-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { BackupDialog } from '../components/BackupDialog';
 import { InstallHelp } from '../components/InstallHelp';
+import { LanguagePicker } from '../components/LanguagePicker';
 import { ThemePicker } from '../components/ThemePicker';
 import { listTrash } from '../data/entries';
 import { daysSince, useBackupStatus } from '../lib/backupStatus';
@@ -56,6 +57,11 @@ export function SettingsPage() {
       <section className="card settings-section" aria-labelledby="theme-title">
         <h2 id="theme-title">{t.theme}</h2>
         <ThemePicker />
+      </section>
+
+      <section className="card settings-section" aria-labelledby="language-title">
+        <h2 id="language-title">{t.language}</h2>
+        <LanguagePicker />
       </section>
 
       <section className="card settings-section" aria-labelledby="backup-title">

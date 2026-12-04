@@ -2,7 +2,6 @@ import type { Mood } from '../data/db';
 import { MOOD_BY_KEY } from '../data/moods';
 import { t } from '../strings';
 
-const MONTH_LETTERS = 'JFMAMJJASOND';
 const DAY_LABELS = new Set([1, 10, 20, 31]);
 const pad = (n: number) => String(n).padStart(2, '0');
 
@@ -30,7 +29,7 @@ export function YearPixels({
   for (let m = 0; m < 12; m++) {
     cells.push(
       <span key={`m${m}`} className="px-label">
-        {MONTH_LETTERS[m]}
+        {t.monthMarks[m]}
       </span>,
     );
     const length = new Date(y, m + 1, 0).getDate();
